@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/hallmark-poc.css';
 import RecommendationPanel from '../components/RecommendationPanel.astro';
 import { navItems, site } from '../config/site';
 import { serializeJsonLd } from '../lib/seo';
@@ -21,6 +22,9 @@ interface Props {
 const { title, description, nav, toolCategory, structuredData, noindex = false } = Astro.props;
 const recommendationCount = publicRecommendations(validateRecommendations(recommendationsFile)).length;
 const fullTitle = title === site.name ? `${site.name}｜${site.tagline}` : `${title}｜${site.name}`;
+// Hallmark 設計 POC：僅首頁與信貸試算頁啟用（見 docs/HALLMARK_POC.md）；其他頁面不受影響。
+const hallmarkPaths = ['/', '/tools/personal-loan/'];
+const design = hallmarkPaths.includes(Astro.url.pathname) ? 'hallmark' : undefined;
 const isNotFound = /^\/404(?:\.html|\/)?$/.test(Astro.url.pathname);
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 const ogImageUrl = new URL('/og-image.png', Astro.site);
@@ -59,7 +63,7 @@ const schema = structuredData ?? (Astro.url.pathname === '/' ? { '@context': 'ht
     <meta name="twitter:image" content={ogImageUrl} />
     {schema && <script is:inline type="application/ld+json" set:html={serializeJsonLd(schema)} />}
   </head>
-  <body>
+  <body data-design={design}>
     <a class="skip-link" href="#main">跳到主要內容</a>
     <header class="site-header">
       <div class="header-inner">

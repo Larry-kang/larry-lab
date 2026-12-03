@@ -1,0 +1,654 @@
+/* Hallmark 設計 POC（Larry Lab）
+ * 來源：Nutlope/hallmark（MIT）的設計原則，以人工方式套用；未複製其程式碼、字型或圖片。
+ * 範圍：只在 <body data-design="hallmark"> 生效（首頁與 /tools/personal-loan/），見 BaseLayout.astro。
+ * 準則：所有顏色、字級、間距走 token；不用 transition: all；只動畫 transform／顏色；
+ *       標籤用內文字體、不加粗強調色、不大寫；數字 tabular；只有一個招牌（首頁房貸範例）。
+ * 不改任何 DOM 結構、文案、計算或行為；revert 本檔與 BaseLayout 的 3 行即可還原。
+ */
+
+/* ---------- 1. tokens（唯一允許出現色碼的地方） ---------- */
+[data-design='hallmark'] {
+  --hm-ink: var(--text);
+  --hm-ink-2: var(--muted);
+  --hm-surface: var(--surface);
+  --hm-surface-2: #f1f5f4; /* 第二中性色：次要資訊底 */
+  --hm-rule: var(--line);
+  --hm-control: #7d9291; /* 與白底對比 3.29:1，符合非文字元件 3:1 */
+  --hm-control-hover: #5f7776;
+  --hm-accent: var(--accent);
+  --hm-accent-strong: var(--accent-strong);
+  --hm-accent-soft: var(--accent-soft);
+  --hm-on-accent: #fff;
+
+  /* 型階：App 畫面 ×1.125；首頁大標為展示級 */
+  --hm-t-s: 0.889rem;
+  --hm-t-m: 1rem;
+  --hm-t-l: 1.125rem;
+  --hm-t-xl: 1.266rem;
+  --hm-t-2xl: 1.424rem;
+  --hm-t-3xl: 1.602rem;
+  --hm-t-4xl: 2.027rem;
+  --hm-display: clamp(2.074rem, 1.25rem + 3.4vw, 3.25rem);
+
+  /* 間距尺度 */
+  --hm-s1: 4px;
+  --hm-s2: 8px;
+  --hm-s3: 12px;
+  --hm-s4: 16px;
+  --hm-s5: 24px;
+  --hm-s6: 32px;
+  --hm-s7: 48px;
+
+  /* 圓角：容器一層、控制一層 */
+  --hm-r-box: 12px;
+  --hm-r-ctl: 8px;
+
+  --hm-dur: 120ms;
+  --hm-ring: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* ---------- 2. 共用基礎 ---------- */
+[data-design='hallmark'] .eyebrow {
+  /* 標籤＝內文字體小一級，不加粗、不上強調色 */
+  color: var(--hm-ink-2);
+  font-weight: 500;
+  font-size: var(--hm-t-s);
+  letter-spacing: 0;
+}
+
+[data-design='hallmark'] .btn {
+  border: 1px solid var(--hm-control);
+  border-radius: var(--hm-r-ctl);
+  transition: background-color var(--hm-dur) ease, border-color var(--hm-dur) ease, transform var(--hm-dur) ease;
+}
+
+[data-design='hallmark'] .btn:hover:not(:disabled) {
+  border-color: var(--hm-accent);
+}
+
+[data-design='hallmark'] .btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+[data-design='hallmark'] .btn.primary {
+  border-color: var(--hm-accent);
+}
+
+[data-design='hallmark'] .btn.primary:hover:not(:disabled) {
+  border-color: var(--hm-accent-strong);
+}
+
+[data-design='hallmark'] .btn.subtle {
+  border-color: var(--hm-control);
+}
+
+/* ---------- 3. 首頁 ---------- */
+[data-design='hallmark'] .layout {
+  padding-top: var(--hm-s6);
+}
+
+[data-design='hallmark'] .hero {
+  padding: var(--hm-s5) 0 var(--hm-s3);
+}
+
+[data-design='hallmark'] .hero h1 {
+  font-size: var(--hm-display);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+[data-design='hallmark'] .hero-subtitle {
+  font-size: var(--hm-t-xl);
+  line-height: 1.5;
+  max-width: 52ch;
+  margin: var(--hm-s3) 0 var(--hm-s5);
+}
+
+[data-design='hallmark'] .search-box-wrap {
+  max-width: 720px;
+  margin: var(--hm-s5) 0 var(--hm-s6);
+}
+
+[data-design='hallmark'] .search-input {
+  min-height: 56px;
+  padding: var(--hm-s3) var(--hm-s4);
+  font-size: var(--hm-t-l);
+  border: 1px solid var(--hm-control);
+  border-radius: var(--hm-r-ctl);
+  transition: border-color var(--hm-dur) ease, box-shadow var(--hm-dur) ease;
+}
+
+[data-design='hallmark'] .search-input:hover {
+  border-color: var(--hm-control-hover);
+}
+
+[data-design='hallmark'] .search-input:focus {
+  border-color: var(--hm-accent);
+  box-shadow: 0 0 0 4px var(--hm-ring);
+}
+
+[data-design='hallmark'] .search-meta {
+  margin-top: var(--hm-s2);
+  font-size: var(--hm-t-s);
+}
+
+/* 區塊：不用卡片堆疊，改以細線分隔（單一容器配方、無卡中卡） */
+[data-design='hallmark'] .content > .panel {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--hm-rule);
+  border-radius: 0;
+  padding: var(--hm-s6) 0 0;
+  margin: var(--hm-s7) 0 0;
+}
+
+[data-design='hallmark'] .content > .panel > h2 {
+  font-size: var(--hm-t-3xl);
+  line-height: 1.25;
+  margin: 0 0 var(--hm-s3);
+  text-wrap: balance;
+}
+
+[data-design='hallmark'] .content > .panel > p {
+  max-width: 68ch;
+}
+
+/* 招牌：房貸 30／40 年範例，全頁唯一的實心主按鈕 */
+[data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hm-s2) var(--hm-s6);
+  align-items: center;
+  background: var(--hm-accent-soft);
+  border: 0;
+  border-radius: var(--hm-r-box);
+  padding: var(--hm-s6);
+  margin: var(--hm-s5) 0 0;
+}
+
+[data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] > h2 {
+  font-size: var(--hm-t-4xl);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+[data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] > p {
+  margin: 0 0 var(--hm-s3);
+  color: var(--hm-ink);
+}
+
+[data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] .btn {
+  justify-self: start;
+  min-height: 52px;
+  padding: var(--hm-s2) var(--hm-s5);
+  background: var(--hm-accent);
+  border-color: var(--hm-accent);
+  color: var(--hm-on-accent);
+  font-size: var(--hm-t-l);
+}
+
+[data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] .btn:hover:not(:disabled) {
+  background: var(--hm-accent-strong);
+  border-color: var(--hm-accent-strong);
+  color: var(--hm-on-accent);
+}
+
+[data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] > a:not(.btn) {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (min-width: 900px) {
+  [data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+  }
+
+  [data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] > h2,
+  [data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] > p {
+    grid-column: 1;
+  }
+
+  [data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] .btn,
+  [data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] > a:not(.btn) {
+    grid-column: 2;
+    justify-self: stretch;
+    justify-content: center;
+  }
+
+  [data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] .btn {
+    grid-row: 1;
+    align-self: end;
+  }
+
+  [data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] > a:not(.btn) {
+    grid-row: 2;
+    align-self: start;
+  }
+}
+
+/* 教學指南：安靜的一列 */
+[data-design='hallmark'] .content > .panel[aria-labelledby='guides-heading'] {
+  border-top: 0;
+  border: 1px solid var(--hm-rule);
+  border-radius: var(--hm-r-box);
+  background: var(--hm-surface);
+  padding: var(--hm-s5);
+  margin: var(--hm-s4) 0 0;
+}
+
+[data-design='hallmark'] .content > .panel[aria-labelledby='guides-heading'] > h2 {
+  font-size: var(--hm-t-2xl);
+  margin-bottom: var(--hm-s2);
+}
+
+[data-design='hallmark'] .content > .panel[aria-labelledby='guides-heading'] > p {
+  margin-top: 0;
+}
+
+/* 目的入口 */
+[data-design='hallmark'] .intent-section {
+  margin: var(--hm-s6) 0 0;
+}
+
+[data-design='hallmark'] .intent-title {
+  font-size: var(--hm-t-m);
+  font-weight: 500;
+  margin-bottom: var(--hm-s3);
+}
+
+[data-design='hallmark'] .intent-chip {
+  border: 1px solid var(--hm-rule);
+  color: var(--hm-ink);
+  font-weight: 500;
+  transition: background-color var(--hm-dur) ease, border-color var(--hm-dur) ease;
+}
+
+[data-design='hallmark'] .intent-chip:hover {
+  background: var(--hm-accent-soft);
+  border-color: var(--hm-accent);
+  color: var(--hm-accent-strong);
+}
+
+/* 工具卡：平面、同高、6 欄格線避免孤兒（3＋2） */
+[data-design='hallmark'] .card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--hm-s5);
+  margin: var(--hm-s5) 0;
+}
+
+@media (min-width: 1000px) {
+  [data-design='hallmark'] .card-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  [data-design='hallmark'] .card-grid > li {
+    grid-column: span 2;
+  }
+
+  [data-design='hallmark'] .card-grid > li:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+[data-design='hallmark'] .tool-card {
+  height: 100%;
+  padding: var(--hm-s5);
+  border-radius: var(--hm-r-box);
+  transition: border-color var(--hm-dur) ease, transform var(--hm-dur) ease;
+}
+
+[data-design='hallmark'] .tool-card:hover {
+  border-color: var(--hm-accent);
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+
+[data-design='hallmark'] .tool-card h3 {
+  color: var(--hm-ink);
+  font-size: var(--hm-t-2xl);
+  letter-spacing: -0.01em;
+  margin: var(--hm-s1) 0 var(--hm-s3);
+}
+
+[data-design='hallmark'] .tool-card-problem {
+  font-size: var(--hm-t-m);
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+[data-design='hallmark'] .tool-card-outputs {
+  font-size: var(--hm-t-s);
+  margin-bottom: var(--hm-s5);
+}
+
+[data-design='hallmark'] .tool-card-action {
+  color: var(--hm-accent-strong);
+  font-weight: 600;
+  min-height: 24px;
+}
+
+[data-design='hallmark'] .tool-card:hover .tool-card-action {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* 三步驟：數字 tabular，頂部細線 */
+[data-design='hallmark'] .steps-grid {
+  gap: var(--hm-s6);
+  margin: var(--hm-s5) 0 0;
+}
+
+[data-design='hallmark'] .step-card {
+  border-top: 1px solid var(--hm-rule);
+  padding: var(--hm-s4) 0 0;
+}
+
+[data-design='hallmark'] .step-num {
+  color: var(--hm-ink-2);
+  font-size: var(--hm-t-s);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: var(--hm-s1);
+}
+
+[data-design='hallmark'] .step-card h3 {
+  font-size: var(--hm-t-l);
+  margin: 0 0 var(--hm-s2);
+}
+
+[data-design='hallmark'] .step-card p {
+  color: var(--hm-ink-2);
+  font-size: var(--hm-t-m);
+}
+
+/* ---------- 4. 信貸試算頁 ---------- */
+[data-design='hallmark'] main > h1 {
+  font-size: var(--hm-t-4xl);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  margin: var(--hm-s1) 0 var(--hm-s2);
+  text-wrap: balance;
+}
+
+[data-design='hallmark'] .lead {
+  font-size: var(--hm-t-l);
+  line-height: 1.6;
+  max-width: 62ch;
+  margin: var(--hm-s1) 0 var(--hm-s2);
+  text-wrap: pretty;
+}
+
+[data-design='hallmark'] .tab {
+  border: 1px solid var(--hm-control);
+  transition: background-color var(--hm-dur) ease, border-color var(--hm-dur) ease;
+}
+
+[data-design='hallmark'] .tab:hover:not(.active) {
+  border-color: var(--hm-accent);
+  background: var(--hm-accent-soft);
+}
+
+[data-design='hallmark'] .tool-form,
+[data-design='hallmark'] .tool-top {
+  border-radius: var(--hm-r-box);
+  padding: var(--hm-s5);
+}
+
+[data-design='hallmark'] .field label {
+  font-size: var(--hm-t-s);
+  font-weight: 600;
+  margin-bottom: var(--hm-s1);
+}
+
+[data-design='hallmark'] .field input,
+[data-design='hallmark'] .field select {
+  border: 1px solid var(--hm-control);
+  border-radius: var(--hm-r-ctl);
+  transition: border-color var(--hm-dur) ease, box-shadow var(--hm-dur) ease;
+}
+
+[data-design='hallmark'] .field input:hover:not(:disabled),
+[data-design='hallmark'] .field select:hover:not(:disabled) {
+  border-color: var(--hm-control-hover);
+}
+
+[data-design='hallmark'] .field input:focus,
+[data-design='hallmark'] .field select:focus {
+  border-color: var(--hm-accent);
+  box-shadow: 0 0 0 4px var(--hm-ring);
+}
+
+[data-design='hallmark'] .field input[aria-invalid='true'] {
+  border: 2px solid var(--bad);
+}
+
+[data-design='hallmark'] .field input:disabled,
+[data-design='hallmark'] .field select:disabled {
+  background: var(--hm-surface-2);
+  color: var(--hm-ink-2);
+  cursor: not-allowed;
+}
+
+[data-design='hallmark'] .hint {
+  font-size: var(--hm-t-s);
+}
+
+[data-design='hallmark'] .advanced-box {
+  border-top: 1px solid var(--hm-rule);
+}
+
+[data-design='hallmark'] .advanced-summary-btn,
+[data-design='hallmark'] .assumption-box summary,
+[data-design='hallmark'] .chart-table summary,
+[data-design='hallmark'] .storage-management summary {
+  font-weight: 600;
+}
+
+[data-design='hallmark'] .btn-calc {
+  min-height: 48px;
+}
+
+/* 結果：主數字最大，其餘依序降階；次要資訊改第二中性色平面 */
+[data-design='hallmark'] .tool-results {
+  margin-top: var(--hm-s5);
+}
+
+[data-design='hallmark'] .results-title-row h2 {
+  font-size: var(--hm-t-2xl);
+}
+
+[data-design='hallmark'] .cards-container {
+  margin: var(--hm-s4) 0;
+  gap: var(--hm-s3);
+}
+
+[data-design='hallmark'] .cards {
+  gap: var(--hm-s3);
+}
+
+[data-design='hallmark'] .cards-core {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-design='hallmark'] .cards-core > .card-featured:first-child {
+  grid-column: 1 / -1;
+}
+
+[data-design='hallmark'] .card-featured.tone-neutral {
+  background: var(--hm-surface);
+  box-shadow: none;
+}
+
+[data-design='hallmark'] .card {
+  border-radius: var(--hm-r-ctl);
+  padding: var(--hm-s3) var(--hm-s4);
+}
+
+[data-design='hallmark'] .card-label {
+  color: var(--hm-ink-2);
+  font-size: var(--hm-t-s);
+  font-weight: 500;
+}
+
+[data-design='hallmark'] .card-value {
+  font-size: var(--hm-t-2xl);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+[data-design='hallmark'] .card-featured .card-value {
+  font-size: var(--hm-t-3xl);
+  color: var(--hm-ink);
+}
+
+[data-design='hallmark'] .cards-core > .card-featured:first-child .card-value {
+  font-size: clamp(2rem, 1.5rem + 1.6vw, 2.5rem);
+  color: var(--hm-accent-strong);
+}
+
+[data-design='hallmark'] .card-note {
+  font-size: var(--hm-t-s);
+}
+
+[data-design='hallmark'] .cards-secondary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-design='hallmark'] .cards-secondary .card.tone-neutral {
+  background: var(--hm-surface-2);
+  border-color: transparent;
+}
+
+[data-design='hallmark'] .cards-secondary .card-value {
+  font-size: var(--hm-t-xl);
+}
+
+/* 圖表、表格、比較：同一個容器配方 */
+[data-design='hallmark'] .chart,
+[data-design='hallmark'] .table-scroll,
+[data-design='hallmark'] .assumption-box,
+[data-design='hallmark'] .storage-management {
+  border-radius: var(--hm-r-box);
+}
+
+[data-design='hallmark'] .chart {
+  padding: var(--hm-s4);
+  margin: var(--hm-s4) 0;
+}
+
+[data-design='hallmark'] thead th {
+  background: var(--hm-surface-2);
+  color: var(--hm-ink-2);
+  font-weight: 600;
+  font-size: var(--hm-t-s);
+}
+
+[data-design='hallmark'] th,
+[data-design='hallmark'] td {
+  border: 0;
+  border-bottom: 1px solid var(--hm-rule);
+  border-radius: 0;
+}
+
+[data-design='hallmark'] .tool-compare {
+  margin-top: var(--hm-s7);
+}
+
+[data-design='hallmark'] .compare-row-same {
+  opacity: 1;
+}
+
+[data-design='hallmark'] .schedule-details > summary {
+  border-radius: var(--hm-r-ctl);
+  border-color: var(--hm-rule);
+  background: var(--hm-surface);
+}
+
+/* 桌機：表單欄黏頂，讓兩欄高度差不再留白；高度受限時表單自身可捲動，避免底部按鈕被截掉（同右側推薦欄做法） */
+@media (min-width: 1280px) and (min-height: 640px) {
+  [data-design='hallmark'] .tool-workspace > .tool-form {
+    position: sticky;
+    top: calc(var(--header-h) + var(--hm-s3));
+    max-height: calc(100vh - var(--header-h) - var(--hm-s5));
+    overflow-y: auto;
+  }
+}
+
+/* ---------- 5. 手機 ---------- */
+@media (max-width: 640px) {
+  [data-design='hallmark'] .layout {
+    padding-top: var(--hm-s4);
+  }
+
+  [data-design='hallmark'] .hero h1 {
+    font-size: 2.074rem;
+  }
+
+  [data-design='hallmark'] .hero-subtitle {
+    font-size: var(--hm-t-l);
+  }
+
+  [data-design='hallmark'] .search-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--hm-s1);
+  }
+
+  [data-design='hallmark'] .content > .panel {
+    margin-top: var(--hm-s6);
+    padding-top: var(--hm-s5);
+  }
+
+  [data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] {
+    padding: var(--hm-s5) var(--hm-s4);
+  }
+
+  [data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] > h2 {
+    font-size: var(--hm-t-3xl);
+  }
+
+  [data-design='hallmark'] .content > .panel[aria-labelledby='mortgage-heading'] .btn {
+    justify-self: stretch;
+  }
+
+  [data-design='hallmark'] main > h1 {
+    font-size: var(--hm-t-3xl);
+    margin: var(--hm-s1) 0;
+  }
+
+  [data-design='hallmark'] .lead {
+    font-size: var(--hm-t-m);
+  }
+
+  [data-design='hallmark'] .tool-form,
+  [data-design='hallmark'] .tool-top {
+    padding: var(--hm-s4);
+  }
+
+  [data-design='hallmark'] .cards-core,
+  [data-design='hallmark'] .cards-secondary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='hallmark'] .cards-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-design='hallmark'] .btn-calc {
+    max-width: none;
+  }
+}
+
+/* ---------- 6. 減少動態 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  [data-design='hallmark'] .tool-card:hover,
+  [data-design='hallmark'] .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
