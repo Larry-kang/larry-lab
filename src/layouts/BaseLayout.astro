@@ -17,8 +17,9 @@ interface Props {
   structuredData?: unknown;
   /** 輸出 noindex, follow（草稿文章、僅含草稿的系列索引）。 */
   noindex?: boolean;
+  hideRecommendations?: boolean;
 }
-const { title, description, nav, toolCategory, structuredData, noindex = false } = Astro.props;
+const { title, description, nav, toolCategory, structuredData, noindex = false, hideRecommendations = false } = Astro.props;
 const recommendationCount = publicRecommendations(validateRecommendations(recommendationsFile)).length;
 const fullTitle = title === site.name ? `${site.name}｜${site.tagline}` : `${title}｜${site.name}`;
 const isNotFound = /^\/404(?:\.html|\/)?$/.test(Astro.url.pathname);
@@ -80,18 +81,18 @@ const schema = structuredData ?? (Astro.url.pathname === '/' ? { '@context': 'ht
         </nav>
       </div>
     </header>
-    <div class="layout">
+    <div class:list={['layout', { 'layout-focused': hideRecommendations }]}>
       <main id="main" class="content" tabindex="-1">
         {toolCategory && <p class="eyebrow">{toolCategory}</p>}
         <slot />
-        <details class="rec-mobile-wrap" data-testid="rec-mobile">
+        {!hideRecommendations && <details class="rec-mobile-wrap" data-testid="rec-mobile">
           <summary>推薦開戶與平台優惠（共 {recommendationCount} 項）</summary>
           <RecommendationPanel variant="mobile" />
-        </details>
+        </details>}
       </main>
-      <aside class="rec-aside" aria-label="推薦資訊" data-testid="rec-aside">
+      {!hideRecommendations && <aside class="rec-aside" aria-label="推薦資訊" data-testid="rec-aside">
         <RecommendationPanel variant="sidebar" />
-      </aside>
+      </aside>}
     </div>
     <footer class="site-footer">
       <div class="footer-inner">
@@ -101,7 +102,7 @@ const schema = structuredData ?? (Astro.url.pathname === '/' ? { '@context': 'ht
           <li><a href="/privacy/">隱私說明</a></li>
           <li><a href="/recommendations/#disclosure">利益揭露</a></li>
           <li><a href="/recommendations/">推薦總覽</a></li>
-          <li><a href="/articles/etherfi/">文章</a></li>
+          <li><a href="/guides/">教學指南</a></li>
           <li><a href="/support/" aria-current={Astro.url.pathname === '/support/' ? 'page' : undefined}>支持 Larry Lab</a></li>
         </ul>
       </div>

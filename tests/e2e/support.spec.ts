@@ -14,13 +14,18 @@ test('由頁尾進入支持頁，三種網路依序顯示，支援鍵盤複製�
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('支持 Larry Lab');
   await expect(page.locator('.support-option h2')).toHaveText(['Base／USDC', 'TRON／USDT', 'Ethereum 主網／USDC']);
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex, follow');
-  for (const network of ['Base', 'TRON', 'Ethereum 主網']) {
+  const backup = page.locator('details.support-backup');
+  await expect(backup).not.toHaveAttribute('open', '');
+  await expect(backup.getByRole('heading')).toBeHidden();
+  await backup.locator('summary').press('Enter');
+  await expect(backup).toHaveAttribute('open', '');
+  for (const [network, token] of [['Base', 'USDC'], ['TRON', 'USDT'], ['Ethereum 主網', 'USDC']]) {
     const card = page.getByRole('region', { name: new RegExp(`^${network}／`) });
     const qr = card.getByRole('img', { name: `${network} 收款地址 QR Code` });
     await expect(qr).toBeVisible();
     await expect.poll(() => qr.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     const address = await card.locator('code').innerText();
-    const button = card.getByRole('button', { name: `複製 ${network} 收款地址` });
+    const button = card.getByRole('button', { name: `複製 ${network}／${token} 地址` });
     await button.focus();
     await expect(button).toBeFocused();
     await button.press('Enter');
@@ -40,7 +45,7 @@ test('瀏覽器拒絕存取剪貼簿時可手動複製地址', async ({ page }) 
   });
   await page.goto('/support/');
   const card = page.getByRole('region', { name: 'Base／USDC' });
-  await card.getByRole('button', { name: '複製 Base 收款地址' }).click();
+  await card.getByRole('button', { name: '複製 Base／USDC 地址' }).click();
   await expect(card.getByRole('status')).toContainText('手動複製');
   await expect(card.locator('code')).toBeVisible();
 });

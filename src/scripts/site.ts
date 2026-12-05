@@ -8,6 +8,7 @@ document.addEventListener('click', async (event) => {
     try {
       await navigator.clipboard.writeText(code);
       target.textContent = '已複製';
+      target.setAttribute('aria-label', `已複製推薦碼：${code}`);
     } catch {
       const holder = target.closest('li');
       const codeEl = holder?.querySelector('code');
@@ -19,6 +20,7 @@ document.addEventListener('click', async (event) => {
         selection?.addRange(range);
       }
       target.textContent = '請手動複製（已選取）';
+      target.setAttribute('aria-label', `請手動複製（已選取）：${code}`);
     }
     return;
   }

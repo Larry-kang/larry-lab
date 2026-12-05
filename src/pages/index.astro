@@ -17,6 +17,7 @@ import { site, tools } from '../config/site';
           class="search-input"
           placeholder="搜尋工具（例如：房貸、FIRE、開辦費、維持率、配置…）"
           aria-label="搜尋財金試算工具"
+          aria-controls="home-tool-results"
           autocomplete="off"
         />
         <button type="button" id="clear-search-btn" class="btn" hidden>清除</button>
@@ -26,6 +27,32 @@ import { site, tools } from '../config/site';
         <span>純本地比對，不外傳任何搜尋字詞</span>
       </div>
     </div>
+  </section>
+
+  <!-- 搜尋結果緊接搜尋欄，手機不用先捲過主題推薦。 -->
+  <section aria-labelledby="tools-list-heading" class="panel" id="home-tool-results">
+    <h2 id="tools-list-heading">精選試算工具</h2>
+    <div id="search-zero-state" class="notice notice-warn" hidden>
+      <p>找不到符合關鍵字的工具。請嘗試搜尋其他同義詞（如「房貸」、「信貸」、「質押」、「退休」、「配置」），或點擊「清除」瀏覽全部工具。</p>
+    </div>
+    <ul class="card-grid" id="tool-card-grid">
+      {
+        tools.map((t) => (
+          <li class="tool-card-item" data-tool-id={t.id}>
+            <a class="tool-card" href={t.path}>
+              <div>
+                <p class="eyebrow">{t.category}</p>
+                <h3>{t.name}</h3>
+                <p class="tool-card-problem">{t.problemSolved}</p>
+                <p class="tool-card-outputs">重點產出：{t.mainOutputs}</p>
+              </div>
+              <span class="tool-card-action">開始試算 →</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p style="margin-top: 20px;"><a href="/tools/">瀏覽工具大全與分類說明 →</a></p>
   </section>
 
   <section class="panel" aria-labelledby="mortgage-heading">
@@ -52,32 +79,6 @@ import { site, tools } from '../config/site';
         ))
       }
     </div>
-  </section>
-
-  <!-- 3. 五項工具卡片 -->
-  <section aria-labelledby="tools-list-heading" class="panel">
-    <h2 id="tools-list-heading">精選試算工具</h2>
-    <div id="search-zero-state" class="notice notice-warn" hidden>
-      <p>找不到符合關鍵字的工具。請嘗試搜尋其他同義詞（如「房貸」、「信貸」、「質押」、「退休」、「配置」），或點擊「清除」瀏覽全部工具。</p>
-    </div>
-    <ul class="card-grid" id="tool-card-grid">
-      {
-        tools.map((t) => (
-          <li class="tool-card-item" data-tool-id={t.id}>
-            <a class="tool-card" href={t.path}>
-              <div>
-                <p class="eyebrow">{t.category}</p>
-                <h3>{t.name}</h3>
-                <p class="tool-card-problem">{t.problemSolved}</p>
-                <p class="tool-card-outputs">重點產出：{t.mainOutputs}</p>
-              </div>
-              <span class="tool-card-action">開始試算 →</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-    <p style="margin-top: 20px;"><a href="/tools/">瀏覽工具大全與分類說明 →</a></p>
   </section>
 
   <!-- 4. 示範案例與三步使用說明 -->
