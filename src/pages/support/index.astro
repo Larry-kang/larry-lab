@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const evmAddress = '0x321284d88Ec29Fcc0A1D88821C5Cc69230ae783F';
+const options = [
+  { network: 'Base', token: 'USDC', note: '僅收 Base 網路的原生 USDC，不收 USDbC。', address: evmAddress, qr: 'evm' },
+  { network: 'TRON', token: 'USDT', note: '僅收 TRON 網路的 USDT（TRC-20）。', address: 'TEXxyNKC6v16LE1Mfj54q52rWHVBGCtUkd', qr: 'tron' },
+  { network: 'Ethereum 主網', token: 'USDC', note: '備用選項。僅收 Ethereum 主網的 USDC（ERC-20），不是 ETH。', address: evmAddress, qr: 'evm' },
+];
+---
+
+<BaseLayout title="支持開發與維護" description="以穩定幣自願支持 Larry Lab；所有試算工具仍可免費使用。" noindex>
+  <h1>支持 Larry Lab</h1>
+  <p>如果 Larry Lab 幫你把一個決定算得更清楚，歡迎自願支持開發與維護。無論是否支持，所有工具都可以免費使用。</p>
+
+  <section class="support-notice" aria-labelledby="transfer-title">
+    <h2 id="transfer-title">轉帳前請確認幣種和網路</h2>
+    <p>QR Code 只包含收款地址，不會替你選擇幣種或網路。Base 和 Ethereum 主網雖然顯示同一個地址，仍是不同網路。請以錢包或交易所的轉帳畫面為準，首次轉帳建議先小額測試。轉錯可能無法追回。</p>
+  </section>
+
+  <div class="support-options">
+    {options.map(({ network, token, note, address, qr }, index) => (
+      <section class="support-option" aria-labelledby={`support-network-${index}`}>
+        <div>
+          <h2 id={`support-network-${index}`}>{network}／{token}</h2>
+          <p>{note}</p>
+          <p class="support-address" data-support-address><code>{address}</code></p>
+          <button hidden type="button" data-support-copy aria-label={`複製 ${network} 收款地址`}>複製地址</button>
+          <p class="support-status" data-support-status role="status"></p>
+        </div>
+        <img src={`/support-assets/${qr}.svg`} alt={`${network} 收款地址 QR Code`} width="128" height="128" />
+      </section>
+    ))}
+  </div>
+  <p>本頁只提供收款地址，不會連接你的錢包、不會要求簽名，也不會替你發起交易。自願支持與本站的推薦連結分開。</p>
+</BaseLayout>
+
+<script>
+  if (navigator.clipboard?.writeText) {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-support-copy]')) {
+      const container = button.closest('.support-option');
+      const address = container?.querySelector('[data-support-address] code')?.textContent?.trim();
+      const status = container?.querySelector('[data-support-status]');
+      if (!address || !status) continue;
+      button.hidden = false;
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(address);
+          status.textContent = '已複製收款地址。';
+        } catch {
+          status.textContent = '無法自動複製，請選取上方地址手動複製。';
+        }
+      });
+    }
+  }
+</script>
+
+<style>
+  .support-options { display: grid; gap: 1rem; margin-block: 1.25rem; }
+  .support-notice, .support-option { padding: 1rem; border: 1px solid var(--line, #cbd5e1); border-radius: .75rem; }
+  .support-notice h2, .support-option h2 { margin-block: 0 .5rem; }
+  .support-notice p, .support-option p { margin-block: 0 .75rem; }
+  .support-notice p:last-child, .support-option p:last-child { margin-bottom: 0; }
+  .support-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: start; }
+  .support-option img { display: block; border: 1px solid var(--line, #cbd5e1); }
+  .support-address { overflow-wrap: anywhere; user-select: all; }
+  .support-option button { min-height: 44px; }
+  .support-status { margin-top: .5rem; }
+  @media (max-width: 540px) {
+    .support-option { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
