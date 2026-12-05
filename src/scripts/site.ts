@@ -27,8 +27,9 @@ document.addEventListener('click', async (event) => {
   const clear = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-clear-all]');
   if (clear) {
     const removed = clearAllTools();
+    window.dispatchEvent(new Event('larry-theme-reset'));
     const status = document.getElementById('clear-status');
-    if (status) status.textContent = removed > 0 ? `已清除 ${removed} 筆本機儲存的工具設定。` : '目前瀏覽器內沒有儲存任何 Larry Lab 設定。';
+    if (status) status.textContent = removed > 0 ? `已清除 ${removed} 筆本機儲存的工具設定；外觀已還原為跟隨系統。` : '沒有已儲存的工具設定；外觀已還原為跟隨系統。';
   }
 });
 

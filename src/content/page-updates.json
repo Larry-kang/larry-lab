@@ -1,7 +1,7 @@
 {
   "/": {
-    "updatedAt": "2026-12-05",
-    "reviewNote": "首頁工具搜尋結果移至搜尋欄下方，保留原試算與教學入口。"
+    "updatedAt": "2026-12-06",
+    "reviewNote": "改為問題導向的工具索引，保留搜尋、試算與教學入口。"
   },
   "/guides/mortgage/term/": {
     "updatedAt": "2026-11-21",
@@ -12,8 +12,8 @@
     "reviewNote": "房貸寬限期範例"
   },
   "/tools/": {
-    "updatedAt": "2026-11-21",
-    "reviewNote": "審核房貸入口及試算資料與網站分析說明"
+    "updatedAt": "2026-12-06",
+    "reviewNote": "分類控制改用共用深淺色，工具內容與連結不變。"
   },
   "/methodology/": {
     "updatedAt": "2026-10-19",
@@ -28,7 +28,7 @@
     "reviewNote": "正式文案"
   },
   "/privacy/": {
-    "updatedAt": "2026-11-21",
-    "reviewNote": "審核房貸入口及試算資料與網站分析說明"
+    "updatedAt": "2026-12-06",
+    "reviewNote": "說明外觀偏好只留本機，以及如何還原為跟隨系統。"
   }
 }

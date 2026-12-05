@@ -133,7 +133,23 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
   const compareEl = h('section', { class: 'tool-compare', 'aria-label': `${def.scenarioNoun}比較` });
   const storageEl = h('details', { class: 'storage-management' });
 
-  container.replaceChildren(statusEl, tabsEl, topEl, workspaceEl, compareEl, storageEl);
+  function focusResults(event: Event): void {
+    event.preventDefault();
+    const heading = resultsEl.querySelector<HTMLElement>('#results-heading');
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
+  }
+
+  const glance = def.id === 'mortgage' ? h('section', { class: 'mortgage-glance', 'aria-label': '目前月付摘要', hidden: true }) : null;
+  const glanceLabel = h('div', { class: 'mortgage-glance-label' });
+  const glanceValue = h('div', { class: 'mortgage-glance-value' });
+  if (glance) {
+    const glanceLink = h('a', { class: 'btn subtle small', href: '#results-heading' }, '看目前試算結果');
+    glanceLink.addEventListener('click', focusResults);
+    glance.append(h('div', {}, glanceLabel, glanceValue), glanceLink);
+  }
+
+  container.replaceChildren(statusEl, ...(glance ? [glance] : []), tabsEl, topEl, workspaceEl, compareEl, storageEl);
 
   formEl.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -244,13 +260,8 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
       actionRow.append(syncBtn);
     }
 
-    const resultLink = h('a', { class: 'btn subtle', href: '#results-heading' }, '看目前試算結果');
-    resultLink.addEventListener('click', (event) => {
-      event.preventDefault();
-      const heading = resultsEl.querySelector<HTMLElement>('#results-heading');
-      heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView({ block: 'start' });
-    });
+    const resultLink = h('a', { class: 'btn subtle result-jump', href: '#results-heading' }, '看目前試算結果');
+    resultLink.addEventListener('click', focusResults);
     actionRow.append(resultLink);
 
     tabsEl.replaceChildren(
@@ -698,6 +709,13 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     const parts: Node[] = [h('div', { class: 'results-title-row' }, heading, sampleBadge)];
 
     const errorKeys = Object.keys(ev.errors);
+    if (glance) {
+      // 房貸已有的首張核心卡就是目前方案的月付；不在版面層重算或寫死數字。
+      const primary = errorKeys.length === 0 ? ev.cards.find((card) => card.isCore && !card.resultsHide) : undefined;
+      glanceLabel.textContent = primary?.label ?? '目前月付';
+      glanceValue.textContent = primary?.value ?? '輸入待修正';
+      glance.hidden = false;
+    }
     if (errorKeys.length > 0) {
       const list = h('ul');
       for (const key of errorKeys) list.append(h('li', {}, `${labelFor(key)}：${ev.errors[key]}`));

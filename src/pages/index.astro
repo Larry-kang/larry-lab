@@ -1,85 +1,74 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { site, tools } from '../config/site';
+const [headingStart, headingEnd] = site.tagline.split('，');
 ---
 
 <BaseLayout title={site.name} description={site.description} nav="home">
-  <!-- 1. 簡短標題、免登入一句話與搜尋 -->
-  <section class="hero">
-    <h1>{site.tagline}</h1>
-    <p class="hero-subtitle">{site.subtitle}</p>
+  <div class="handbook-index">
+    <section class="hero">
+      <h1><span>{headingStart}，</span><span>{headingEnd}</span></h1>
+      <p class="hero-subtitle">{site.subtitle}</p>
 
-    <div class="search-box-wrap" role="search" aria-label="工具搜尋">
-      <div class="search-input-group">
-        <input
-          type="search"
-          id="home-tool-search"
-          class="search-input"
-          placeholder="搜尋工具（例如：房貸、FIRE、開辦費、維持率、配置…）"
-          aria-label="搜尋財金試算工具"
-          aria-controls="home-tool-results"
-          autocomplete="off"
-        />
-        <button type="button" id="clear-search-btn" class="btn" hidden>清除</button>
+      <div class="search-box-wrap" role="search" aria-label="工具搜尋">
+        <div class="search-input-group">
+          <input
+            type="search"
+            id="home-tool-search"
+            class="search-input"
+            placeholder="找工具，例如：寬限期、退休"
+            aria-label="搜尋財金試算工具"
+            aria-controls="home-tool-results"
+            autocomplete="off"
+          />
+          <button type="button" id="clear-search-btn" class="btn" hidden>清除</button>
+        </div>
+        <div class="search-meta">
+          <span id="search-count" aria-live="polite">顯示全部 5 項實用工具</span>
+          <span>純本地比對，不外傳任何搜尋字詞</span>
+        </div>
       </div>
-      <div class="search-meta">
-        <span id="search-count" aria-live="polite">顯示全部 5 項實用工具</span>
-        <span>純本地比對，不外傳任何搜尋字詞</span>
+    </section>
+
+    <!-- 搜尋結果緊接搜尋欄，手機不用先捲過主題推薦。 -->
+    <section aria-labelledby="tools-list-heading" class="handbook-results" id="home-tool-results">
+      <h2 id="tools-list-heading">精選試算工具</h2>
+      <div id="search-zero-state" class="notice notice-warn" hidden>
+        <p>找不到符合關鍵字的工具。請嘗試搜尋其他同義詞（如「房貸」、「信貸」、「質押」、「退休」、「配置」），或點擊「清除」瀏覽全部工具。</p>
       </div>
-    </div>
-  </section>
+      <ul class="handbook-tools" id="tool-card-grid">
+        {
+          tools.map((t) => (
+            <li class="tool-card-item" data-tool-id={t.id}>
+              <a class="handbook-tool" href={t.path} aria-labelledby={`tool-question-${t.id} tool-name-${t.id}`}>
+                <span id={`tool-question-${t.id}`} class="handbook-question">{t.intentQuestion}</span>
+                <span id={`tool-name-${t.id}`} class="handbook-tool-name">{t.name}<span aria-hidden="true"> ›</span></span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="handbook-more"><a href="/tools/">瀏覽工具大全與分類說明</a></p>
+    </section>
+  </div>
 
-  <!-- 搜尋結果緊接搜尋欄，手機不用先捲過主題推薦。 -->
-  <section aria-labelledby="tools-list-heading" class="panel" id="home-tool-results">
-    <h2 id="tools-list-heading">精選試算工具</h2>
-    <div id="search-zero-state" class="notice notice-warn" hidden>
-      <p>找不到符合關鍵字的工具。請嘗試搜尋其他同義詞（如「房貸」、「信貸」、「質押」、「退休」、「配置」），或點擊「清除」瀏覽全部工具。</p>
-    </div>
-    <ul class="card-grid" id="tool-card-grid">
-      {
-        tools.map((t) => (
-          <li class="tool-card-item" data-tool-id={t.id}>
-            <a class="tool-card" href={t.path}>
-              <div>
-                <p class="eyebrow">{t.category}</p>
-                <h3>{t.name}</h3>
-                <p class="tool-card-problem">{t.problemSolved}</p>
-                <p class="tool-card-outputs">重點產出：{t.mainOutputs}</p>
-              </div>
-              <span class="tool-card-action">開始試算 →</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-    <p style="margin-top: 20px;"><a href="/tools/">瀏覽工具大全與分類說明 →</a></p>
-  </section>
-
-  <section class="panel" aria-labelledby="mortgage-heading">
-    <h2 id="mortgage-heading">房貸 30 年和 40 年，月付差多少？</h2>
-    <p>用房價 1,500 萬、貸款八成的虛構範例，比較月付與總利息，再換成你的銀行報價。</p>
-    <a class="btn" href="/tools/mortgage/?example=term">比較兩個房貸方案 →</a>
-    <a href="/guides/mortgage/term/">先看房貸比較指南</a>
-  </section>
-  <!-- 2. 目的入口 -->
-  <section class="panel" aria-labelledby="guides-heading">
-    <p class="eyebrow">教學指南 · 從零開始</p>
-    <h2 id="guides-heading"><a href="/guides/etherfi/">ether.fi 新手指南</a></h2>
-    <p>先理解加密貨幣基礎、服務用途與限制，再逐步了解支付、收益與進階功能。</p>
-    <a href="/guides/">瀏覽教學指南 →</a>
-  </section>
-  <section class="intent-section" aria-label="常見試算需求">
-    <div class="intent-title">我想知道…</div>
-    <div class="intent-chips">
-      {
-        tools.map((t) => (
-          <a class="intent-chip" href={t.path}>
-            {t.intentQuestion}
-          </a>
-        ))
-      }
-    </div>
-  </section>
+  <div class="handbook-reading">
+    <section class="panel" aria-labelledby="mortgage-heading">
+      <h2 id="mortgage-heading">房貸 30 年和 40 年，月付差多少？</h2>
+      <p>用房價 1,500 萬、貸款八成的虛構範例，比較月付與總利息，再換成你的銀行報價。</p>
+      <div class="handbook-reading-actions">
+        <a class="btn" href="/tools/mortgage/?example=term">比較兩個房貸方案</a>
+        <a href="/guides/mortgage/term/">先看房貸比較指南</a>
+      </div>
+    </section>
+    <!-- 2. 目的入口 -->
+    <section class="panel" aria-labelledby="guides-heading">
+      <p class="eyebrow">從零開始</p>
+      <h2 id="guides-heading"><a href="/guides/etherfi/">ether.fi 新手指南</a></h2>
+      <p>先理解加密貨幣基礎、服務用途與限制，再逐步了解支付、收益與進階功能。</p>
+      <a href="/guides/">瀏覽教學指南 →</a>
+    </section>
+  </div>
 
   <!-- 4. 示範案例與三步使用說明 -->
   <section aria-labelledby="steps-heading" class="panel">
