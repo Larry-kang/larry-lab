@@ -750,6 +750,13 @@ a:hover {
   color: var(--text);
 }
 
+/* Native placeholder grays do not reliably meet contrast on a dark surface. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 .field input[aria-invalid='true'] {
   border-color: var(--bad);
   border-width: 2px;
