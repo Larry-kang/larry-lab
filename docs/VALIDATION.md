@@ -1,5 +1,19 @@
 # Larry Lab 本輪缺陷收尾與驗收補強驗證紀錄（VALIDATION REPORT）
 
+## 2026-12-05：支持 Larry Lab
+
+範圍：本紀錄所在提交，基礎 `9a33301`，分支 `feat/support-page`。不調整試算、推薦或部署設定。
+
+| 驗收 | 結果 |
+| --- | --- |
+| S01：頁尾入口 | 通過：首頁、房貸頁保留原本導覽並連到 `/support/`，收款地址只放支持頁與其 QR 資產。 |
+| S02：幣種、網路與地址 | 通過：Base／原生 USDC、TRON／USDT、Ethereum 主網／USDC（備用）分開標示；校驗兩組地址、解碼兩張 QR Code，與頁面一致。 |
+| S03：桌機、手機與隱私 | 通過：1440px／360px 截圖檢視；複製、鍵盤、失敗時手動複製、圖片載入、無整頁橫向溢出，且支持頁載入與複製期間未出現跨站請求。支持頁為 noindex，不加入 sitemap／llms.txt／公開內容目錄。 |
+| S04：交付界線 | 工作分支只供 PR 審查；提交訊息使用 Cloudflare Pages 略過標記，不合併、不手動部署。真實轉帳未執行。 |
+
+本機驗證（Node.js 24.22.3）：`npm ci`、`npm run check`（0 錯誤、既有 1 項提示）、`npm run lint`、`npm test`（159 項）、`npm run build`（31 頁，SEO 與指南產物皆通過）、`npm run test:e2e -- --config=playwright.local.config.ts --workers=2`（162 項）。因 Playwright 瀏覽器下載端無法存取，端對端測試以未提交的本機設定改用 Chromium 158，未修改儲存庫測試設定。
+
+
 > 2026-11-17 教學指南與 Agent 閱讀整合版：九篇 ether.fi 指南、隱藏技術入口、保留主線四篇文章草稿與介面修正；159 單元、156 E2E、型別、lint、建置及 SEO 審核通過。版本與邊界見 [本輪驗收](CONTENT_AGENT_VALIDATION.md)，實際 GitHub／Cloudflare 發布追蹤見 [PR #27](https://github.com/Larry-kang/larry-lab/pull/27)。下方為歷史紀錄，不代表本輪狀態。
 
 > 2026-10-29 文章區 MVP + ether.fi 新手系列（分支 `feat/articles-etherfi-mvp`，驗證 commit 為本筆紀錄所在提交）：content collection `articles`、文章頁／系列頁（目錄、適合對象、前置知識、上下篇）、推薦區塊由 `recommendations.json` 讀取、推薦總覽 ether.fi 卡片「閱讀介紹」、sitemap／llms／JSON-LD 由內容產生；三篇文章為草稿（status draft），作者經驗與截圖為 `TODO(作者後補)`。`npm run check`（0 錯誤）、`npm run lint`（0 錯誤）、`npm test`（15 檔 155 項通過）、`npm run build`（16 頁，SEO 產物 15 條 sitemap PASS）、`SEO_BASE_SHA=645efc0 node scripts/check-seo-changes.mjs`（PASS）、`npx playwright test`（150 項通過）。未 push、未開 PR、未部署（NOT RUN）。
