@@ -5,11 +5,11 @@ const evmAddress = '0x321284d88Ec29Fcc0A1D88821C5Cc69230ae783F';
 const options = [
   { network: 'Base', token: 'USDC', note: '僅收 Base 網路的原生 USDC，不收 USDbC。', address: evmAddress, qr: 'evm' },
   { network: 'TRON', token: 'USDT', note: '僅收 TRON 網路的 USDT（TRC-20）。', address: 'TEXxyNKC6v16LE1Mfj54q52rWHVBGCtUkd', qr: 'tron' },
-  { network: 'Ethereum 主網', token: 'USDC', note: '備用選項。僅收 Ethereum 主網的 USDC（ERC-20），不是 ETH。', address: evmAddress, qr: 'evm' },
+  { network: 'Ethereum 主網', token: 'USDC', note: '備用選項。僅收 Ethereum 主網的 USDC（ERC-20），不是 ETH。', address: evmAddress, qr: 'evm', backup: true },
 ];
 ---
 
-<BaseLayout title="支持開發與維護" description="以穩定幣自願支持 Larry Lab；所有試算工具仍可免費使用。" noindex>
+<BaseLayout title="支持開發與維護" description="以穩定幣自願支持 Larry Lab；所有試算工具仍可免費使用。" noindex hideRecommendations>
   <h1>支持 Larry Lab</h1>
   <p>如果 Larry Lab 幫你把一個決定算得更清楚，歡迎自願支持開發與維護。無論是否支持，所有工具都可以免費使用。</p>
 
@@ -19,18 +19,24 @@ const options = [
   </section>
 
   <div class="support-options">
-    {options.map(({ network, token, note, address, qr }, index) => (
-      <section class="support-option" aria-labelledby={`support-network-${index}`}>
-        <div>
-          <h2 id={`support-network-${index}`}>{network}／{token}</h2>
-          <p>{note}</p>
-          <p class="support-address" data-support-address><code>{address}</code></p>
-          <button hidden type="button" data-support-copy aria-label={`複製 ${network} 收款地址`}>複製地址</button>
-          <p class="support-status" data-support-status role="status"></p>
-        </div>
-        <img src={`/support-assets/${qr}.svg`} alt={`${network} 收款地址 QR Code`} width="128" height="128" />
-      </section>
-    ))}
+    {options.map(({ network, token, note, address, qr, backup }, index) => {
+      const Wrapper = backup ? 'details' : 'div';
+      return (
+        <Wrapper class={backup ? 'support-backup' : undefined}>
+          {backup && <summary>其他網路：Ethereum 主網／USDC</summary>}
+          <section class="support-option" aria-labelledby={`support-network-${index}`}>
+            <div>
+              <h2 id={`support-network-${index}`}>{network}／{token}</h2>
+              <p>{note}</p>
+              <p class="support-address" data-support-address><code>{address}</code></p>
+              <button hidden type="button" class="btn subtle" data-support-copy>複製 {network}／{token} 地址</button>
+              <p class="support-status" data-support-status role="status"></p>
+            </div>
+            <img src={`/support-assets/${qr}.svg`} alt={`${network} 收款地址 QR Code`} width="128" height="128" />
+          </section>
+        </Wrapper>
+      );
+    })}
   </div>
   <p>本頁只提供收款地址，不會連接你的錢包、不會要求簽名，也不會替你發起交易。自願支持與本站的推薦連結分開。</p>
 </BaseLayout>
@@ -64,7 +70,10 @@ const options = [
   .support-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: start; }
   .support-option img { display: block; border: 1px solid var(--line, #cbd5e1); }
   .support-address { overflow-wrap: anywhere; user-select: all; }
-  .support-option button { min-height: 44px; }
+  .support-option button, .support-backup > summary { min-height: 44px; }
+  .support-backup { border: 1px solid var(--line); border-radius: .75rem; }
+  .support-backup > summary { padding: .65rem 1rem; cursor: pointer; font-weight: 700; }
+  .support-backup .support-option { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
   .support-status { margin-top: .5rem; }
   @media (max-width: 540px) {
     .support-option { grid-template-columns: minmax(0, 1fr); }

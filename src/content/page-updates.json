@@ -1,7 +1,7 @@
 {
   "/": {
-    "updatedAt": "2026-11-21",
-    "reviewNote": "審核房貸入口及試算資料與網站分析說明"
+    "updatedAt": "2026-12-05",
+    "reviewNote": "首頁工具搜尋結果移至搜尋欄下方，保留原試算與教學入口。"
   },
   "/guides/mortgage/term/": {
     "updatedAt": "2026-11-21",
@@ -20,8 +20,8 @@
     "reviewNote": "加入五工具固定錨點"
   },
   "/recommendations/": {
-    "updatedAt": "2026-11-17",
-    "reviewNote": "保留既有介紹文章入口並新增 ether.fi 新手指南"
+    "updatedAt": "2026-12-05",
+    "reviewNote": "移除同頁重複推薦面板，保留全部推薦與利益揭露。"
   },
   "/about/": {
     "updatedAt": "2026-10-17",

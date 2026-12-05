@@ -347,13 +347,14 @@ test.describe('RF-01–RF-08 & A02/A13: 18 項推薦資訊整合、官方 Logo�
     const nextCard = fullPanel.locator('.rec-card[data-rec-id="next-bank"]');
     const rakutenCard = fullPanel.locator('.rec-card[data-rec-id="rakuten-bank"]');
 
-    // 推薦頁、桌機側欄與手機推薦區都保留完整網址及外連保護。
-    for (const [id, url] of [
+    // 推薦總覽僅保留完整版本；桌機側欄與手機面板留在工具頁。
+    const pairs = [
       ['next-bank', 'https://ebank.nextbank.com.tw/open-account?mgmcode=HCPGD&channel=APPMGM&utm_source=app&utm_medium=link'],
       ['rakuten-bank', 'https://www.rakuten-bank.com.tw/s/T9D6'],
-    ]) {
+    ];
+    for (const [id, url] of pairs) {
       const links = page.locator(`.rec-card[data-rec-id="${id}"] a`);
-      await expect(links).toHaveCount(3);
+      await expect(links).toHaveCount(1);
       for (const link of await links.all()) {
         await expect(link).toHaveAttribute('href', url);
         await expect(link).toHaveAttribute('target', '_blank');
@@ -386,6 +387,17 @@ test.describe('RF-01–RF-08 & A02/A13: 18 項推薦資訊整合、官方 Logo�
     await expect(rakutenBtn).toHaveText('請手動複製（已選取）');
     const selectedText = await page.evaluate(() => window.getSelection()?.toString() ?? '');
     expect(selectedText).toBe('YCB0Y6');
+
+    await page.goto('/tools/mortgage/');
+    for (const [id, url] of pairs) {
+      const links = page.locator(`.rec-card[data-rec-id="${id}"] a`);
+      await expect(links).toHaveCount(2);
+      for (const link of await links.all()) {
+        await expect(link).toHaveAttribute('href', url);
+        await expect(link).toHaveAttribute('target', '_blank');
+        await expect(link).toHaveAttribute('rel', 'sponsored noopener noreferrer');
+      }
+    }
   });
 
   test('RF-06: 桌機側欄與手機版可折疊推薦區一次呈現全部 18 項與官方 Logo，且手機版預設收合不遮擋試算工具', async ({ page, isMobile }) => {
@@ -472,7 +484,7 @@ test.describe('RF-01–RF-08 & A02/A13: 18 項推薦資訊整合、官方 Logo�
       await page.goto(p);
       if (p.startsWith('/tools/') && p !== '/tools/') {
         await expect(page.locator('#tool-root')).toHaveAttribute('data-ready', 'true', { timeout: 10000 });
-        await expect(page.locator('.sample-tag')).toHaveText('示範情境（虛構範例）');
+        await expect(page.locator('.sample-tag')).toHaveText('依目前輸入估算');
       }
       const bodyText = await page.locator('body').innerText();
       for (const phrase of forbiddenPhrases) {

@@ -110,8 +110,17 @@ a:hover {
   text-decoration: none;
 }
 
+.skip-link:hover,
+.skip-link:focus {
+  color: #fff;
+}
+
 .skip-link:focus {
   top: 8px;
+}
+
+#results-heading {
+  scroll-margin-top: calc(var(--header-h) + 12px);
 }
 
 /* ---------- header / footer ---------- */
@@ -252,6 +261,15 @@ a:hover {
     grid-template-columns: minmax(0, 1fr) 296px;
     gap: 24px;
     align-items: start;
+  }
+
+  .layout.layout-focused {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .layout-focused > .content {
+    width: min(100%, 980px);
+    justify-self: center;
   }
 
   .rec-aside {
@@ -1325,6 +1343,10 @@ tbody th {
 }
 
 @media (max-width: 640px) {
+  #results-heading {
+    scroll-margin-top: 104px;
+  }
+
   .layout {
     padding: 10px 12px 0;
   }

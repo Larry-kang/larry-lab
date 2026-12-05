@@ -244,6 +244,15 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
       actionRow.append(syncBtn);
     }
 
+    const resultLink = h('a', { class: 'btn subtle', href: '#results-heading' }, '看目前試算結果');
+    resultLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      const heading = resultsEl.querySelector<HTMLElement>('#results-heading');
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start' });
+    });
+    actionRow.append(resultLink);
+
     tabsEl.replaceChildren(
       h('div', { class: 'tabs-header', role: 'radiogroup', 'aria-label': `${def.scenarioNoun}切換` }, h('span', { class: 'tabs-label' }, `${def.scenarioNoun}切換：`), ...buttons),
       actionRow,
@@ -685,7 +694,7 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     const ev = evals[active];
     const name = String(scenarios()[active].name);
     const heading = h('h2', { id: 'results-heading', tabindex: '-1' }, `試算結果：${name}`);
-    const sampleBadge = h('span', { class: 'sample-tag' }, '示範情境（虛構範例）');
+    const sampleBadge = h('span', { class: 'sample-tag' }, '依目前輸入估算');
     const parts: Node[] = [h('div', { class: 'results-title-row' }, heading, sampleBadge)];
 
     const errorKeys = Object.keys(ev.errors);
