@@ -34,6 +34,26 @@ test('外觀：預設跟隨系統、手動優先、跨頁／分頁記憶並能�
   await other.close();
 });
 
+test('淺色與深色的空白搜尋欄提示文字有足夠對比', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/');
+    const contrast = await page.locator('#home-tool-search').evaluate((input) => {
+      const luminance = (color: string) =>
+        (color.match(/\d+/g) ?? []).slice(0, 3).map(Number)
+          .map((v) => v / 255)
+          .map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+          .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const placeholder = getComputedStyle(input, '::placeholder');
+      const textColor = luminance(placeholder.color);
+      const background = luminance(getComputedStyle(input).backgroundColor);
+      return { ratio: (Math.max(textColor, background) + 0.05) / (Math.min(textColor, background) + 0.05), opacity: placeholder.opacity };
+    });
+    expect(contrast.opacity).toBe('1');
+    expect(contrast.ratio, colorScheme).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test('外觀：阻擋儲存仍可手動切換，重整回到系統', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
