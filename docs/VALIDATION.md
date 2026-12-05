@@ -314,3 +314,12 @@ Running 94 tests using 1 worker
 | `npx playwright test`（審查輪補跑） | 通過（PASS）：152 passed；另以 360px／1280px 確認三篇 10 張圖皆載入、無水平溢位 |
 
 插圖提交 `01e18ca`；審查輪（隱私逐張檢視、Impeccable、figure 樣式）另行提交並推送至 PR #21。
+
+## 2026-12-06｜台灣財務工具手冊第一階段
+
+分支 `feat/handbook-theme-phase1`，承接 PR #32 的 `80bd5ef`。執行計畫與驗收項目見 [HANDBOOK_PHASE1.md](HANDBOOK_PHASE1.md)。
+
+- 本機 `npm run check`：0 errors、0 warnings、1 項既有提示；`npm run lint` 通過；`npm test`：159 項通過；`npm run build`：31 頁及 SEO 靜態產物通過。
+- Chromium 1440、768、390 px，首頁、五個工具、借貸指南、支持頁、推薦頁共 54 個視口／頁面／外觀組合：確認雙主題、無整頁水平溢出、無 JavaScript 例外，CSP 保留同源腳本。36 次代表頁面 axe 檢查未回報採用規則的違規，不等同無障礙認證。
+- 房貸／搜尋首屏與焦點等回歸測試共 10 項通過；完整 CI 同時包含全頁面雙主題，以及無 JavaScript、儲存受限、跨分頁與清除偏好測試。
+- 實體手機、螢幕閱讀器及真正 200% 瀏覽器縮放：未執行（NOT RUN）。不變更試算公式、預設方案或支援頁收款資訊。

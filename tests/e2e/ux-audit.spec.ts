@@ -7,8 +7,9 @@ test('首頁搜尋在手機首屏顯示可直接開啟的唯一工具', async ({
   await expect(page.locator('#search-count')).toContainText('找到 1 項工具');
   const match = page.locator('.tool-card-item:not([hidden])');
   await expect(match).toHaveCount(1);
-  await expect(match.getByRole('heading', { name: '退休試算' })).toBeInViewport();
-  await match.getByRole('link').click();
+  const result = match.getByRole('link', { name: /退休試算/ });
+  await expect(result).toBeInViewport();
+  await result.click();
   await expect(page).toHaveURL(/\/tools\/retirement\/$/);
 });
 
