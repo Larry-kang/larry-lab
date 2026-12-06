@@ -338,3 +338,10 @@ Running 94 tests using 1 worker
 - 本機 `npm run check` 0 錯誤、0 警告、1 既有提示；`npm run lint` 通過；`npm test` 159 項通過。
 - `npm run build` 通過，31 個靜態頁與 SEO 檢查通過。Edge 1280／390px 驗證首頁與工具大全皆有有效站外入口，工具數量維持 5 項，無整頁水平溢出。
 - 本機未執行完整 Playwright 測試；由 CI 執行。正式站需於合併後核對。
+
+### 2026-12-06 | Cloudflare Web Analytics 安全標頭相容性
+
+- 基準：main `bf76b85`。正式頁面既有的 Cloudflare beacon 被 CSP 阻擋；只放行腳本時，瀏覽器實際嘗試送到官方跨網域 `/cdn-cgi/rum`，仍被阻擋。
+- 修正：保留原有安全標頭，只在 `script-src`、`connect-src` 追加該腳本和該回報的完整 HTTPS 路徑。[Cloudflare 官方 CSP 說明](https://developers.cloudflare.com/web-analytics/faq/#what-do-i-need-to-add-to-my-content-security-policy-csp)。
+- 隔離瀏覽器測試（僅替換測試回應標頭，非正式發布）：首頁及隱私頁腳本 GET 200、回報 POST 204。正式站部署與回讀以合併後實測為準。
+- 本機 `npm run check`（0 errors／0 warnings、既有 1 hint）、`npm run lint`、`npm test`（159 項）、`npm run build`（31 頁、24 sitemap）通過；新增 Playwright 斷言檢查只允許兩個指定路徑並保留 `frame-ancestors 'none'`。

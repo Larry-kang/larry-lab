@@ -221,7 +221,15 @@ test.describe('V11-13 & A11: 隱私安全與 Cloudflare Pages 標頭驗證', () 
     expect(headers?.['x-content-type-options']).toBe('nosniff');
     expect(headers?.['x-frame-options']).toBe('DENY');
     expect(headers?.['referrer-policy']).toBe('strict-origin-when-cross-origin');
-    expect(headers?.['content-security-policy']).toContain("frame-ancestors 'none'");
+    const csp = Object.fromEntries(
+      (headers?.['content-security-policy'] ?? '').split(';').filter((entry) => entry.trim()).map((entry) => {
+        const [directive, ...sources] = entry.trim().split(/\s+/);
+        return [directive, sources];
+      }),
+    );
+    expect(csp['script-src']).toEqual(["'self'", 'https://static.cloudflareinsights.com/beacon.min.js']);
+    expect(csp['connect-src']).toEqual(["'self'", 'https://cloudflareinsights.com/cdn-cgi/rum']);
+    expect(csp['frame-ancestors']).toEqual(["'none'"]);
   });
 
   test('確認隱私說明明確指出 LocalStorage 為未經加密純文字 JSON，並區分一般網頁連線與試算輸入不外傳', async ({ page }) => {
