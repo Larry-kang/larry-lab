@@ -1,7 +1,7 @@
 {
   "/": {
     "updatedAt": "2026-12-06",
-    "reviewNote": "改為問題導向的工具索引，保留搜尋、試算與教學入口。"
+    "reviewNote": "保留工具索引、搜尋與試算，另增台灣市場週報站外入口。"
   },
   "/guides/mortgage/term/": {
     "updatedAt": "2026-11-21",
@@ -13,7 +13,7 @@
   },
   "/tools/": {
     "updatedAt": "2026-12-06",
-    "reviewNote": "分類控制改用共用深淺色，工具內容與連結不變。"
+    "reviewNote": "保留原工具清單、分類和搜尋，另增台灣市場週報站外入口。"
   },
   "/methodology/": {
     "updatedAt": "2026-10-19",
