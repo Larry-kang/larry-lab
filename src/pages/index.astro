@@ -1,4 +1,5 @@
 ---
+import MarketWeeklyLink from '../components/MarketWeeklyLink.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { site, tools } from '../config/site';
 const [headingStart, headingEnd] = site.tagline.split('，');
@@ -69,6 +70,8 @@ const [headingStart, headingEnd] = site.tagline.split('，');
       <a href="/guides/">瀏覽教學指南 →</a>
     </section>
   </div>
+
+  <MarketWeeklyLink />
 
   <!-- 4. 示範案例與三步使用說明 -->
   <section aria-labelledby="steps-heading" class="panel">
