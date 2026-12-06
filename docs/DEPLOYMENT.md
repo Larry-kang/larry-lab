@@ -26,7 +26,7 @@ PR #12／main `4a35c124a8443aef4cf2ee58ff4f979e7572248e` 已於 23:25:56（台�
 | 專案根目錄 | 儲存庫根目錄 |
 | 執行環境 | `NODE_VERSION=22`，首次建置為 22.22.0，與 CI 主版本一致 |
 | 執行環境機密／資料庫 | 第一版不需要 |
-| 正式網址 | <https://larry-lab.pages.dev/> |
+| 正式網址 | <https://lab.larrykang.com/> |
 
 目前狀態：已部署（DEPLOYED）。使用者於 2026-10-17 授權免費部署，並在 GitHub 完成身分驗證；官方 Cloudflare Workers and Pages App 僅授權 `Larry-kang/larry-lab`。沒有購買網域或啟用付費服務。
 

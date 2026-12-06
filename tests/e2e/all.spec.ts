@@ -463,7 +463,7 @@ test.describe('RF-01–RF-08 & A02/A13: 18 項推薦資訊整合、官方 Logo�
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/icon-180.png');
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       'content',
-      'https://larry-lab.pages.dev/og-image.png',
+      'https://lab.larrykang.com/og-image.png',
     );
 
     const pagesToCheck = ['/', '/tools/', '/tools/mortgage/', '/recommendations/', '/about/', '/methodology/', '/privacy/'];
