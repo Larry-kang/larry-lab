@@ -25,7 +25,7 @@ for (const [id, item] of Object.entries(content)) {
   assert(html.includes(item.faqs[0].question), `${id} 靜態問答缺漏`);
   assert(method.includes(`id="${id}"`), `${id} 方法錨點缺漏`);
   assert(method.includes(item.assumptions), `${id} 方法摘要未同步`);
-  assert(llms.includes(`https://larry-lab.pages.dev/${path}`), `${id} llms 路由缺漏`);
+  assert(llms.includes(`https://lab.larrykang.com/${path}`), `${id} llms 路由缺漏`);
   const json = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)?.[1];
   assert(json, `${id} JSON-LD 缺漏`);
   const graph = JSON.parse(json)['@graph'];
@@ -39,7 +39,7 @@ for (const slug of articleSlugs) {
   const json = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/)?.[1];
   assert(json, `${slug} 文章 JSON-LD 缺漏`);
   assert.equal(JSON.parse(json)['@graph'][0]['@type'], 'Article');
-  const url = `https://larry-lab.pages.dev/articles/${slug}/`;
+  const url = `https://lab.larrykang.com/articles/${slug}/`;
   const noindex = html.includes('<meta name="robots" content="noindex, follow">');
   if (isDraft(slug)) {
     assert(noindex, `${slug} 草稿缺 noindex`);
@@ -53,7 +53,7 @@ for (const slug of articleSlugs) {
 }
 if (articleSlugs.length) {
   const seriesHtml = read('articles/etherfi/index.html');
-  const seriesUrl = 'https://larry-lab.pages.dev/articles/etherfi/';
+  const seriesUrl = 'https://lab.larrykang.com/articles/etherfi/';
   const seriesIndexed = publishedSlugs.length > 0;
   assert.equal(!seriesHtml.includes('<meta name="robots" content="noindex, follow">'), seriesIndexed, '系列索引 noindex 狀態錯誤');
   assert.equal(sitemap.includes(seriesUrl), seriesIndexed, '系列索引 sitemap 狀態錯誤');
@@ -61,7 +61,7 @@ if (articleSlugs.length) {
 }
 assert(read('index.html').includes('"@type":"WebSite"'));
 assert(!read('404.html').includes('application/ld+json'));
-for (const match of sitemap.matchAll(/<loc>https:\/\/larry-lab.pages.dev\/([^<]*)<\/loc>/g)) assert(existsSync(`dist/${match[1]}index.html`));
+for (const match of sitemap.matchAll(/<loc>https:\/\/lab\.larrykang\.com\/([^<]*)<\/loc>/g)) assert(existsSync(`dist/${match[1]}index.html`));
 console.log(`SEO 靜態產物：PASS（工具正文、JSON-LD、方法錨點、llms 與 ${expectedPages} 條 sitemap）`);
 
 const catalog = JSON.parse(read('content-index.json'));

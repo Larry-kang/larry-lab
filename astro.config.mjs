@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 
 // Cloudflare Pages 正式網址；預覽環境也使用正式網址作為 canonical。
 export default defineConfig({
-  site: 'https://larry-lab.pages.dev',
+  site: 'https://lab.larrykang.com',
   output: 'static',
   trailingSlash: 'always',
   build: {

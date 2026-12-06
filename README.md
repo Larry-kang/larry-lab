@@ -2,7 +2,7 @@
 
 公開的個人財金試算與工具網站：把假設算清楚，再做決定。
 
-正式網站：<https://larry-lab.pages.dev/>
+正式網站：<https://lab.larrykang.com/>
 
 ## 教學指南與 Agent 閱讀（2026-11-17）
 
@@ -87,7 +87,7 @@ npx impeccable telemetry off
 
 # 掃描原始碼或線上頁面
 npx impeccable detect src/
-npx impeccable detect https://larry-lab.pages.dev/tools/mortgage/
+npx impeccable detect https://lab.larrykang.com/tools/mortgage/
 ```
 
 `.gitignore` 已加入 `# impeccable-ignore-start` … `# impeccable-ignore-end` 區塊，略過 ephemeral 路徑與平台 engine binary；共享的 `.impeccable/config.json` 會納入版控。

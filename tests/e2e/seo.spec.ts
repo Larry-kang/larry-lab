@@ -20,7 +20,7 @@ test('SEO 靜態內容：停用 JavaScript 仍有五工具說明、問答與 JSO
     await expect(section.locator('details[open] p')).toBeVisible();
     const json = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
     expect(json['@graph'][0]['@type']).toBe('WebApplication');
-    expect(json['@graph'][0].url).toBe(`https://larry-lab.pages.dev/tools/${id}/`);
+    expect(json['@graph'][0].url).toBe(`https://lab.larrykang.com/tools/${id}/`);
     await page.goto(`${baseURL}/methodology/#${id}`);
     await expect(page.locator(`section[id="${id}"]`)).toBeVisible();
   }
