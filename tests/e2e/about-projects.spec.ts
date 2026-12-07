@@ -8,7 +8,7 @@ test('關於頁在作者簡介後展示獨立遊戲作品，雙主題均可使�
   const projects = page.getByRole('region', { name: '其他作品' });
   await expect(projects.getByRole('heading', { name: '時代人生 · Epochs of One' })).toBeVisible();
   const play = projects.getByRole('link', { name: '開始遊玩' });
-  await expect(play).toHaveAttribute('href', 'https://larry-kang.github.io/epochs-of-one/');
+  await expect(play).toHaveAttribute('href', 'https://play.larrykang.com/');
   await expect(projects.getByRole('link', { name: '查看原始碼' }))
     .toHaveAttribute('href', 'https://github.com/Larry-kang/epochs-of-one');
 
@@ -24,6 +24,6 @@ test('關於頁在作者簡介後展示獨立遊戲作品，雙主題均可使�
 test('遊戲不是主選單或財務工具項目', async ({ page }) => {
   for (const route of ['/', '/tools/']) {
     await page.goto(route);
-    await expect(page.locator('a[href*="epochs-of-one"]')).toHaveCount(0);
+    await expect(page.locator('a[href*="epochs-of-one"], a[href^="https://play.larrykang.com/"]')).toHaveCount(0);
   }
 });
