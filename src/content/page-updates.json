@@ -24,8 +24,8 @@
     "reviewNote": "移除同頁重複推薦面板，保留全部推薦與利益揭露。"
   },
   "/about/": {
-    "updatedAt": "2026-12-06",
-    "reviewNote": "在作者簡介後增加《時代人生》獨立作品入口，主要導覽及試算內容不變。"
+    "updatedAt": "2026-12-07",
+    "reviewNote": "將《時代人生》的開始遊玩連結更新為 play.larrykang.com，保留原始碼入口。"
   },
   "/privacy/": {
     "updatedAt": "2026-12-06",
