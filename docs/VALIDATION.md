@@ -1,5 +1,11 @@
 # Larry Lab 本輪缺陷收尾與驗收補強驗證紀錄（VALIDATION REPORT）
 
+## 2026-12-07｜時代人生遊玩網址修正
+
+- 變更提交 `a4acc2d`：關於頁的遊玩入口改用 `play.larrykang.com`，原始碼入口與主選單不變。
+- 本機通過 `npm ci`、`npm run check`（0 錯誤、1 項既有提示）、`npm run lint`、`npm test`（159 項）、`npm run build`、SEO 差異審核與 `npx playwright test tests/e2e/about-projects.spec.ts`（桌機、手機共 4 項）。遊玩網址回應 HTTP 200。
+- 本紀錄寫入時尚未發布正式站；CI 與部署狀態見 [PR #40](https://github.com/Larry-kang/larry-lab/pull/40)。
+
 ## 2026-12-06：關於頁增加《時代人生》
 
 - 基礎版本：`f4de186`；程式及測試提交：`61c7fd9`。新增「其他作品」於作者簡介之後，只連至公開遊戲及該獨立儲存庫，不加入首頁、主選單或試算工具。
