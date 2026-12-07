@@ -345,3 +345,9 @@ Running 94 tests using 1 worker
 - 修正：保留原有安全標頭，只在 `script-src`、`connect-src` 追加該腳本和該回報的完整 HTTPS 路徑。[Cloudflare 官方 CSP 說明](https://developers.cloudflare.com/web-analytics/faq/#what-do-i-need-to-add-to-my-content-security-policy-csp)。
 - 隔離瀏覽器測試（僅替換測試回應標頭，非正式發布）：首頁及隱私頁腳本 GET 200、回報 POST 204。正式站部署與回讀以合併後實測為準。
 - 本機 `npm run check`（0 errors／0 warnings、既有 1 hint）、`npm run lint`、`npm test`（159 項）、`npm run build`（31 頁、24 sitemap）通過；新增 Playwright 斷言檢查只允許兩個指定路徑並保留 `frame-ancestors 'none'`。
+
+## 2026-12-07｜市場觀測站入口更名
+
+- 首頁與工具總覽的共用入口同步更名；網址、工具清單和計算邏輯不變。
+- 更新 Playwright 測試的區域與按鈕名稱，仍檢查原網址與五個工具。
+- 本機驗證：型別、lint、159 個單元測試、SEO 建置，以及桌機與手機的 4 個入口測試通過。
