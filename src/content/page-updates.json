@@ -1,7 +1,7 @@
 {
   "/": {
     "updatedAt": "2026-12-06",
-    "reviewNote": "保留工具索引、搜尋與試算，另增台灣市場週報站外入口。"
+    "reviewNote": "保留工具索引、搜尋與試算，另增Larry 市場觀測站站外入口。"
   },
   "/guides/mortgage/term/": {
     "updatedAt": "2026-11-21",
@@ -13,7 +13,7 @@
   },
   "/tools/": {
     "updatedAt": "2026-12-06",
-    "reviewNote": "保留原工具清單、分類和搜尋，另增台灣市場週報站外入口。"
+    "reviewNote": "保留原工具清單、分類和搜尋，另增Larry 市場觀測站站外入口。"
   },
   "/methodology/": {
     "updatedAt": "2026-10-19",
