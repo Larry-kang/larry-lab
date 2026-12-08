@@ -367,3 +367,13 @@ Running 94 tests using 1 worker
 - 對比：淺色／深色共 76 組樣本（after）最低 5.82:1（大字門檻 3:1、內文 4.5:1 全過）；muted 文字壓在方格線上，淺色 5.09:1、深色 7.55:1。資料區 hover（24 項）無位移；按鈕按下位移 `matrix(1,0,0,1,2,2)`。390px 無橫向溢出。觸控目標（導覽、按鈕、分頁、摘要、表單）皆 ≥44px。
 - Impeccable：`detect` 5 頁、critique（單一脈絡降級執行）與 polish 結果見 PR 說明；`first-viewport-column-overflow` 2 筆 main 即存在。
 - 未執行（NOT RUN）：實體手機、螢幕閱讀器、Safari／Firefox；Cloudflare 預覽部署（CI 與合併後由作者確認）。
+
+## 2026-12-09｜介面風格切換（經典／像素，同一分支 `agent/grok-bot/pixel-notebook`）
+
+像素風改為**可選風格**：預設「經典」（等同 main 外觀），標頭可切換為「像素」。架構見 [THEME_SWITCH.md](THEME_SWITCH.md)，像素風本身見 [PIXEL_STYLE.md](PIXEL_STYLE.md)。
+
+- 紅→綠：先提交 `tests/unit/skins.test.ts`、`tests/e2e/skin-switch.spec.ts`、`tests/e2e/skin-a11y.spec.ts`（無障礙規則兩種風格各跑一次）並改寫 `pixel-assets.test.ts`／`pixel-notebook.spec.ts`；實作前新增的 e2e 39 項失敗、單元測試 1 個檔案載入失敗（找不到註冊表）。
+- 本機：`npx vitest run` 18 檔 181 項通過；`astro check` 0 errors、0 warnings（1 項既有提示）；`npm run lint` exit 0；`npm run build` 31 頁，SEO／指南產物 PASS，`dist/skin.js` 產生；完整 Playwright（系統 Chrome，desktop＋mobile）362 通過、8 略過（1 項既有、7 項為僅像素有的檢查在經典跳過）、0 失敗，`handbook-theme.spec.ts` 未修改。
+- 切換控制項：4 種組合（經典／像素 × 淺／深）按鈕文字對比 7.36–13.83:1，皆 ≥44×44px；沒有 JS 時控制項隱藏且為經典；`data-skin` 在 `<body>` 出現前設定；經典不請求任何 woff2、不含字型 preload。
+- 經典與 main 的逐像素比對（桌機 1440、手機 360，淺／深，5 頁）：首頁、教學指南、隱私頁桌機只有標頭區域不同（多了切換控制項）；工具頁多出的高度來自兩種風格共用的無障礙修正（FAQ 摘要 26→44px、`.btn.small`／分頁 ≥44px）；手機標頭多 2px，品牌在 ≤460px 只留 logo 以便切換控制項與外觀選單同列。
+- 未執行（NOT RUN）：實體手機、螢幕閱讀器、Safari／Firefox。
