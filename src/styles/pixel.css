@@ -103,7 +103,6 @@ th,td { border-bottom:var(--px) solid var(--line); }
 /* semantic notices keep their own tone colours; only the shape changes */
 .notice-good,.notice-warn,.notice-bad { border-width:var(--px); }
 
-@media (prefers-reduced-motion:no-preference) { html { scroll-behavior:auto; } }
 
 /* Compact the first mobile screen: 2px borders and hard shadows add height, so tighten gaps to keep the first input above the fold
    (repo e2e FOLD-CORE-VERIFY requires the first mortgage input inside a 360x800 viewport). */
@@ -119,11 +118,11 @@ th,td { border-bottom:var(--px) solid var(--line); }
 }
 
 /* ---- v2 additions (web-design-guidelines fixes) ---- */
-:is(h1,h2,h3) { text-wrap:balance; scroll-margin-top:calc(var(--header-h) + 16px); }
+:is(h1,h2,h3) { text-wrap:balance; scroll-margin-top:calc(var(--header-real-h, var(--header-h)) + 16px); }
 :is(a,button,summary,select,input,label,.btn,.tab) { touch-action:manipulation; }
 html { -webkit-tap-highlight-color:color-mix(in srgb, var(--accent) 25%, transparent); }
 :is(a,button,input,select,summary):focus-visible { outline:3px solid var(--focus,var(--accent)); outline-offset:2px; }
-html { scroll-padding-top:calc(var(--header-h) + 16px); }
+html { scroll-padding-top:calc(var(--header-real-h, var(--header-h)) + 16px); }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
 
 /* Answer number scales with its own card (container query) so long amounts never wrap mid-number. */
