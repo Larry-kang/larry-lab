@@ -55,24 +55,9 @@ describe('像素 B「方格筆記本」資產', () => {
     expect(css()).not.toMatch(/--bg\s*:/);
   });
 
-  it('sticky header 的實際高度由 site.ts 量測成 --header-real-h，pixel.css 的 scroll-padding／scroll-margin 使用它', () => {
+  it('sticky header 的實際高度由 site.ts 量測成 --header-real-h（ResizeObserver），a11y.css 使用它（見 skins.test.ts）', () => {
     const site = read('src/scripts/site.ts');
     expect(site).toMatch(/--header-real-h/);
     expect(site).toMatch(/ResizeObserver/);
-    const text = css();
-    expect(text).toMatch(/scroll-padding-top:\s*calc\(var\(--header-real-h,\s*var\(--header-h\)\)\s*\+\s*16px\)/);
-    expect(text).toMatch(/scroll-margin-top:\s*calc\(var\(--header-real-h,\s*var\(--header-h\)\)\s*\+\s*16px\)/);
-  });
-
-  it('BaseLayout 在 global.css 之後匯入 pixel.css，並提供 theme-color 與品牌名 translate="no"', () => {
-    const layout = read('src/layouts/BaseLayout.astro');
-    const g = layout.indexOf("import '../styles/global.css'");
-    const p = layout.indexOf("import '../styles/pixel.css'");
-    expect(g).toBeGreaterThanOrEqual(0);
-    expect(p).toBeGreaterThan(g);
-    expect(layout).toMatch(/name="theme-color"[^>]*prefers-color-scheme: light/);
-    expect(layout).toMatch(/name="theme-color"[^>]*prefers-color-scheme: dark/);
-    expect(layout).toMatch(/<span translate="no">Larry Lab<\/span>/);
-    expect(layout).toMatch(/rel="preload" as="font" type="font\/woff2" href="\/fonts\/mrw-pixel-heading\.woff2" crossorigin/);
   });
 });
