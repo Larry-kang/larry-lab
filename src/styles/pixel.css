@@ -1,0 +1,237 @@
+/* Larry Lab · 像素風 B「方格筆記本」(Notebook)。在 global.css 之後載入，純 CSS 疊層，不改標記。
+   標題像素字型 "MRW Pixel Heading" = Cubic 11 子集（SIL OFL 1.1，見 public/fonts/OFL.txt）；數字一律 Roboto + tabular-nums。
+   背景色沿用 global.css 的 --bg（#f4f7f3 / #101c1b），此檔不得重新定義 --bg。
+   螢光黃只作為 --marker 並僅用於答案數值（.cards-core 第一張 featured 卡的 .card-value）。 */
+@font-face { font-family:"MRW Pixel Heading"; src:url("/fonts/mrw-pixel-heading.woff2") format("woff2"); font-display:swap; }
+@font-face { font-family:"Roboto"; font-weight:400; src:url("/fonts/roboto-latin-400-normal.woff2") format("woff2"); font-display:swap; }
+@font-face { font-family:"Roboto"; font-weight:700; src:url("/fonts/roboto-latin-700-normal.woff2") format("woff2"); font-display:swap; }
+
+:root {
+  --px:2px;
+  --pixel-font:"MRW Pixel Heading","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --radius:0px;
+  font-family:"Roboto",system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;
+  --editorial-font:var(--pixel-font);
+}
+
+/* ---- headings (pixel font only here and on the site name) ---- */
+h1,h2,h3,.brand span,.handbook-index .hero h1,.handbook-reading h2 {
+  font-family:var(--pixel-font); font-weight:400; letter-spacing:0;
+  -webkit-font-smoothing:none; -moz-osx-font-smoothing:unset; font-smooth:never;
+}
+h1 { font-size:33px; line-height:44px; }
+h2 { font-size:22px; line-height:33px; }
+h3, .tool-card h3 { font-size:22px; line-height:33px; }
+.brand span { font-size:22px; line-height:33px; }
+@media (max-width:640px) { h1 { font-size:22px; line-height:33px; } h2,h3 { font-size:22px; } }
+main h2:not(.panel h2)::before {
+  content:""; display:block; height:4px; margin-bottom:.4rem;
+  background:repeating-linear-gradient(90deg,var(--px-line) 0 8px,transparent 8px 12px);
+}
+.handbook-results h2::before, .rec-title::before { display:none; }
+/* numbers are never pixel-font */
+:is(td,th,.num,.card-value,.card-note,.tab-badge,.mortgage-glance-value,time,input,select,.sample-tag) { font-variant-numeric:tabular-nums; }
+
+/* ---- header / footer ---- */
+.site-header { background:var(--hd-bg); border-bottom:4px solid var(--hd-edge); box-shadow:0 4px 0 0 var(--px-shadow); }
+.brand { color:var(--hd-fg); }
+.brand-mark,.brand-logo { border-radius:0; }
+.nav-list a { border-radius:0; color:var(--hd-fg); border:var(--px) solid transparent; }
+.nav-list a:hover { background:var(--hd-hover); }
+.nav-list a[aria-current='page'] { background:var(--hd-current-bg); color:var(--hd-current-fg); box-shadow:none; border-color:var(--hd-current-border); }
+.theme-control select { border-radius:0; border:var(--px) solid var(--px-line); background:var(--surface); color:var(--text); }
+.site-footer { border-top:var(--px) dashed var(--px-line); margin-top:56px; }
+.footer-links a { color:var(--text); }
+:focus-visible { border-radius:0; outline:3px solid var(--accent); outline-offset:2px; }
+.skip-link { border-radius:0; }
+
+/* ---- hard-edged surfaces: 2px border + two-step offset shadow, never moved on hover ---- */
+.tool-form,.tool-top,.card,.chart,.table-scroll,.panel,.tool-card,.rec-aside,.rec-mobile-wrap,.assumption-box,.mortgage-glance,.notice,.storage-management,.image-enlarge-overlay {
+  border:var(--px) solid var(--px-line); border-radius:0;
+}
+.tool-form,.card,.chart,.table-scroll,.tool-card,.rec-aside,.rec-mobile-wrap,.panel,.mortgage-glance,.assumption-box {
+  box-shadow:var(--px) var(--px) 0 0 var(--px-shadow), calc(var(--px)*2) calc(var(--px)*2) 0 0 var(--px-line);
+}
+.handbook-reading .panel { box-shadow:none; border:0; }
+.rec-aside { margin-right:6px; }
+.rec-mobile-wrap,.assumption-box,.chart,.table-scroll,.panel,.tool-card,.card,.mortgage-glance { margin-right:6px; }
+.cards { gap:16px; }
+.card-grid { gap:20px; }
+.card,.tool-card,.table-scroll,.chart,.tool-form { transition:none; }
+.tool-card:hover { background:var(--accent-soft); border-color:var(--px-line); outline:0; }
+.card-featured { background:var(--accent-soft); }
+.tool-card h3 { color:var(--accent-strong); }
+.rec-card,.rec-compact-item,.rec-logo-lg,.rec-logo-sm,.rec-cat-tag,.rec-status-badge,.rec-code,.rec-code code { border-radius:0; }
+.rec-card,.rec-compact-item { border-width:var(--px); }
+.sample-tag,.tab-badge,.adv-pill { border-radius:0; }
+.tab-badge,.adv-pill { border:var(--px) solid var(--line); }
+.notice { border-width:var(--px); }
+fieldset.list,fieldset.list-item { border-radius:0; border-width:var(--px); }
+fieldset.list-item { border-style:dashed; }
+.advanced-box { border-top:var(--px) dashed var(--px-line); }
+thead th { background:var(--surface-alt); border-bottom:var(--px) solid var(--px-line); }
+th,td { border-bottom:var(--px) solid var(--line); }
+.prose pre { border-radius:0; border:var(--px) solid var(--line); }
+.article-body img,.article-body figure img { border-radius:0; }
+
+/* ---- form controls: square, 2px, ink border ---- */
+.field input,.field select,.search-input,.theme-control select,.copy-input,.field-input-unit-wrap input {
+  border-radius:0; border:var(--px) solid var(--px-line);
+}
+.field input:focus-visible,.field select:focus-visible,.search-input:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+.field input[aria-invalid='true'] { border-color:var(--bad); }
+
+/* ---- buttons: the only elements that shift when pressed ---- */
+.btn,.tab,.btn-unit,.intent-chip,.rec-compact-act {
+  border-radius:0; border:var(--px) solid var(--px-line); box-shadow:var(--px) var(--px) 0 0 var(--px-line);
+  transition:none;
+}
+.btn:hover:not(:disabled),.intent-chip:hover,.btn-unit:hover { background:var(--accent-soft); border-color:var(--px-line); }
+.btn:active:not(:disabled),.tab:active,.btn-unit:active,.intent-chip:active { transform:translate(var(--px),var(--px)); box-shadow:none; }
+.btn.primary { background:var(--btn-fill); color:var(--btn-fg); border-color:var(--px-line); }
+.btn.primary:hover:not(:disabled) { background:var(--btn-fill-hover); border-color:var(--px-line); color:var(--btn-fg); }
+.btn.subtle { border-style:dashed; box-shadow:none; }
+.btn.subtle:active { transform:translate(var(--px),var(--px)); }
+.tab.active,.btn-unit.active { background:var(--btn-fill); color:var(--btn-fg); border-color:var(--px-line); box-shadow:none; transform:translate(var(--px),var(--px)); font-weight:700; }
+.tab:not(.active) { color:var(--text); }
+.tab-badge { color:var(--muted); }
+.tab.active .tab-badge { background:var(--surface); color:var(--text); }
+.btn-calc { font-size:1.05rem; }
+.intent-chip { color:var(--accent-strong); }
+.search-input-group .btn { white-space:nowrap; }
+
+/* semantic notices keep their own tone colours; only the shape changes */
+.notice-good,.notice-warn,.notice-bad { border-width:var(--px); }
+
+@media (prefers-reduced-motion:no-preference) { html { scroll-behavior:auto; } }
+
+/* Compact the first mobile screen: 2px borders and hard shadows add height, so tighten gaps to keep the first input above the fold
+   (repo e2e FOLD-CORE-VERIFY requires the first mortgage input inside a 360x800 viewport). */
+@media (max-width:640px) {
+  .tool-form,.tool-top { padding:12px 14px; margin:8px 0; }
+  .scenario-tabs { margin:8px 0; gap:6px; }
+  .tabs-header,.tabs-actions { gap:6px; }
+  .mortgage-glance { padding:6px 10px; }
+  .site-header { border-bottom-width:2px; }
+  .tool-form,.tool-top { padding-top:8px; }
+  .tool-workspace { margin:8px 0; }
+  h1 { margin-bottom:.1em; }
+}
+
+/* ---- v2 additions (web-design-guidelines fixes) ---- */
+:is(h1,h2,h3) { text-wrap:balance; scroll-margin-top:calc(var(--header-h) + 16px); }
+:is(a,button,summary,select,input,label,.btn,.tab) { touch-action:manipulation; }
+html { -webkit-tap-highlight-color:color-mix(in srgb, var(--accent) 25%, transparent); }
+:is(a,button,input,select,summary):focus-visible { outline:3px solid var(--focus,var(--accent)); outline-offset:2px; }
+html { scroll-padding-top:calc(var(--header-h) + 16px); }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
+
+/* Answer number scales with its own card (container query) so long amounts never wrap mid-number. */
+.tool-results .cards-core > .card-featured:first-child { container-type:inline-size; }
+.search-meta { flex-wrap:wrap; gap:4px 12px; }
+
+/* ---- touch targets ≥44px (source rule at global.css:1469 shrinks .tab to 38px on mobile; .btn.small is 38px; FAQ summaries are 26px) ---- */
+.nav-list a { min-width:44px; justify-content:center; }
+.tab,.btn.small,.btn.tiny { min-height:44px; }
+details > summary { min-height:44px; padding-block:9px; box-sizing:border-box; }
+.image-enlarge-overlay { overscroll-behavior:contain; }
+.image-enlarge-overlay .close-btn { border-radius:0; }
+
+/* ===== 色票：只新增像素 B 需要的 token；其餘（--bg --surface --text --muted --line --accent...）沿用 global.css ===== */
+:root {
+  --px-line:#17332f; --px-shadow:#126151; --btn-fill:#126151; --btn-fill-hover:#104d43; --btn-fg:#ffffff;
+  --hd-bg:#ffffff; --hd-edge:#17332f; --hd-fg:#17332f; --hd-hover:#deeee5; --hd-current-bg:#126151; --hd-current-fg:#ffffff; --hd-current-border:#17332f;
+  --grid:#d9e6dc; --marker:#FFE066; --marker-ink:#17332f; --focus:#126151;
+}
+@supports (color: light-dark(white, black)) {
+  :root {
+    --px-line:light-dark(#17332f, #8fc9b4);
+    --px-shadow:light-dark(#126151, #1f6b57);
+    --btn-fill:#126151;
+    --btn-fill-hover:light-dark(#104d43, #1a7b68);
+    --btn-fg:#ffffff;
+    --hd-bg:light-dark(#ffffff, #182826);
+    --hd-edge:light-dark(#17332f, #8fc9b4);
+    --hd-fg:light-dark(#17332f, #eef5f0);
+    --hd-hover:light-dark(#deeee5, #234039);
+    --hd-current-bg:#126151;
+    --hd-current-fg:#ffffff;
+    --hd-current-border:light-dark(#17332f, #8fc9b4);
+    --grid:light-dark(#d9e6dc, #1a2b28);
+    --marker:#FFE066;
+    --marker-ink:#17332f;
+    --focus:light-dark(#126151, #89d6be);
+  }
+}
+
+/* ===== Option 2 · Notebook ===== */
+/* Graph paper page. The grid is decoration only; every content surface is opaque. */
+body {
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:16px 16px;
+}
+.site-header { box-shadow:none; }
+.footer-inner,.site-footer { background:var(--surface); }
+
+/* Home: big heading left, "paper tape" of real questions right (question ┈┈ tool name). */
+.handbook-index { grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:clamp(24px,5vw,64px); align-items:start; border-bottom:0; padding-block:clamp(24px,5vw,56px) clamp(32px,5vw,64px); }
+.handbook-index .hero h1 { font-size:clamp(44px,7vw,66px); line-height:1.25; max-width:8.5em; margin:0 0 .4em; }
+.handbook-index .hero h1 span { display:block; }
+.handbook-index .hero-subtitle { color:var(--muted); max-width:30em; }
+.handbook-index .search-box-wrap { max-width:30rem; }
+.handbook-index .search-input { background:var(--surface); box-shadow:var(--px) var(--px) 0 0 var(--px-shadow); }
+.handbook-results {
+  background:var(--surface); border:var(--px) solid var(--px-line);
+  box-shadow:var(--px) var(--px) 0 0 var(--px-shadow), calc(var(--px)*2) calc(var(--px)*2) 0 0 var(--px-line);
+  padding:0 0 12px; margin:0 6px 12px 0;
+}
+.handbook-results h2 { margin:0; padding:14px 18px 12px; font-size:22px; border-bottom:var(--px) dashed var(--px-line); color:var(--text); }
+main .handbook-results h2::before { display:none; }
+.handbook-tools { margin:0; }
+.handbook-tools li { border-bottom:var(--px) dashed var(--line); }
+.handbook-tools li:last-child { border-bottom:0; }
+.handbook-tool { display:flex; align-items:baseline; gap:10px; padding:12px 18px; min-height:56px; color:var(--text); text-decoration:none; }
+.handbook-question { display:flex; flex:1 1 auto; align-items:baseline; gap:10px; font-size:1.02rem; font-weight:700; }
+.handbook-question::after { content:""; flex:1 1 24px; min-width:16px; border-bottom:var(--px) dotted var(--muted); transform:translateY(-.3em); }
+.handbook-tool-name { flex:none; color:var(--accent-strong); font-size:.9rem; font-weight:700; white-space:nowrap; }
+.handbook-tool:hover { background:var(--accent-soft); text-decoration:none; }
+.handbook-more { margin:8px 18px 0; }
+@media (max-width:780px) { .handbook-index { grid-template-columns:minmax(0,1fr); gap:28px; } .handbook-index .hero h1 { font-size:33px; } }
+
+/* Calculator: worksheet (question left / entry right) and an answer chip + tape rows on the result side. */
+@media (min-width:1280px) { .tool-workspace { grid-template-columns:minmax(440px,540px) minmax(400px,1fr); } }
+@media (min-width:560px) {
+  .tool-form .field { display:grid; grid-template-columns:minmax(0,38%) minmax(0,1fr); column-gap:14px; align-items:center; padding:10px 0; border-bottom:var(--px) dashed var(--line); }
+  .tool-form .field > label { grid-column:1; margin:0; }
+  .tool-form .field > :is(input,select,.field-input-unit-wrap,.unit-toggle-group) { grid-column:2; }
+  .tool-form .field > :not(label):not(input):not(select):not(.field-input-unit-wrap):not(.unit-toggle-group) { grid-column:1/-1; }
+}
+.tool-form .fields { gap:0 18px; }
+.tool-form .fields { grid-template-columns:minmax(0,1fr); }
+
+.tool-results .cards-core { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.tool-results .cards-core > .card-featured:first-child { grid-column:1/-1; background:var(--surface); border-width:var(--px); padding:16px 20px 18px; }
+.tool-results .cards-core > .card-featured:first-child .card-label { color:var(--text); font-size:1.05rem; }
+.tool-results .cards-core > .card-featured:first-child .card-value {
+  display:inline-block; background:var(--marker); color:var(--marker-ink); font-size:clamp(22px,9.5cqi,72px); white-space:nowrap; overflow-wrap:normal; max-width:100%; line-height:1.05; font-weight:700;
+  padding:.04em .2em; margin:8px 0 10px; box-shadow:4px 4px 0 0 var(--px-line);
+}
+.tool-results .cards-core > .card-featured:first-child .card-note { color:var(--muted); font-size:.92rem; }
+.tool-results .cards-core > .card-featured:not(:first-child) { background:var(--surface); }
+.tool-results .cards-core > .card-featured:not(:first-child) .card-value { font-size:clamp(1.5rem,2.6vw,2rem); color:var(--accent-strong); }
+.tool-results .cards-secondary { display:block; background:var(--surface); border:var(--px) solid var(--px-line); box-shadow:var(--px) var(--px) 0 0 var(--px-shadow), calc(var(--px)*2) calc(var(--px)*2) 0 0 var(--px-line); margin-right:6px; }
+.tool-results .cards-secondary .card {
+  display:grid; grid-template-columns:auto minmax(16px,1fr) auto; grid-template-areas:"label lead value" "note note note"; align-items:baseline; column-gap:10px;
+  border:0; border-bottom:var(--px) dashed var(--line); box-shadow:none; margin:0; padding:10px 16px; background:transparent;
+}
+.tool-results .cards-secondary .card:last-child { border-bottom:0; }
+.tool-results .cards-secondary .card::before { content:""; grid-area:lead; border-bottom:var(--px) dotted var(--muted); transform:translateY(-.3em); }
+.tool-results .cards-secondary .card-label { grid-area:label; }
+.tool-results .cards-secondary .card-value { grid-area:value; margin:0; font-size:1.15rem; text-align:right; }
+.tool-results .cards-secondary .card-note { grid-area:note; }
+.card.tone-good,.card.tone-warn,.card.tone-bad { border-color:var(--px-line); }
+@media (max-width:640px) { .tool-results .cards-core { grid-template-columns:minmax(0,1fr); } }
+/* Mortgage lays its fields out in several columns, so keep label above entry there. */
+#tool-root[data-tool="mortgage"] .tool-form .field { display:block; }
+#tool-root[data-tool="mortgage"] .tool-form .field > label { display:block; margin-bottom:4px; }
