@@ -63,6 +63,18 @@ test.describe('鍵盤焦點', () => {
     expect(m.h2).toBeGreaterThanOrEqual(m.header);
   });
 
+  test('sticky header 換行變高時（視窗寬度改變），scroll-padding-top 隨實際高度更新', async ({ page }) => {
+    await page.goto('/tools/personal-loan/');
+    for (const width of [320, 641, 768, 1100]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(async () => page.evaluate(() => {
+        const header = document.querySelector('.site-header')!.getBoundingClientRect().height;
+        const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        return pad - header;
+      }), `${width}px`).toBeGreaterThanOrEqual(0);
+    }
+  });
+
   for (const scheme of SCHEMES) {
     test(`${scheme}：Tab 走過計算機頁時，焦點元素不被 sticky header 蓋住且都有 ≥2px 可見外框`, async ({ page }) => {
       test.setTimeout(60_000);
@@ -144,17 +156,21 @@ test.describe('資料區 hover 不位移，按鈕按下才位移', () => {
     });
   }
 
-  test('主按鈕按下時位移 2px，放開後回位', async ({ page }) => {
+  test('主按鈕按下時位移 2px，放開後回到文件座標的原位', async ({ page }) => {
     await page.goto('/tools/personal-loan/');
     const btn = page.locator('.btn.primary').locator('visible=true').first();
-    const box0 = await btn.boundingBox();
+    await btn.scrollIntoViewIfNeeded(); // 手機上主按鈕在首屏外；先捲動，避免 hover 的自動捲動改變視窗座標
+    // 用文件座標（含 scrollY）比較：點擊後工具頁會捲到結果區，視窗座標不可靠
+    const docPos = () => btn.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x + scrollX, r.y + scrollY, r.width, r.height]; });
+    const pos0 = await docPos();
     await btn.hover();
     await page.mouse.down();
     const pressed = await btn.evaluate((e) => getComputedStyle(e).transform);
+    await page.mouse.move(0, 0); // 在按鈕外放開，不觸發點擊（不改變頁面狀態與捲動）
     await page.mouse.up();
     expect(pressed).toBe('matrix(1, 0, 0, 1, 2, 2)');
-    await page.mouse.move(0, 0);
-    expect(await btn.boundingBox()).toEqual(box0);
+    expect(await btn.evaluate((e) => getComputedStyle(e).transform)).toBe('none');
+    expect(await docPos()).toEqual(pos0);
   });
 });
 
@@ -172,6 +188,8 @@ test.describe('方格筆記本視覺', () => {
     test(`${scheme}：#FFE066 只出現在答案數值，且文字為墨色`, async ({ page }) => {
       for (const path of PAGES) {
         await gotoScheme(page, path, scheme);
+        // 條件式等待：工具頁的結果由 tool.ts 渲染，等答案數值出現再掃描（全套 e2e 偶發在結果渲染前掃描而得 0 筆）
+        if (path !== '/') await expect(page.locator('.cards-core > .card-featured:first-child .card-value')).toBeVisible();
         const hits = await page.evaluate(() => {
           const marker = 'rgb(255, 224, 102)';
           const out: string[] = [];
