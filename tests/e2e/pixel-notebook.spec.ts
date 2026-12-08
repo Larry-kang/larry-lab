@@ -99,6 +99,20 @@ test.describe('鍵盤焦點', () => {
   }
 });
 
+test('工具卡片被鍵盤聚焦時，滑鼠同時移上去焦點外框仍在', async ({ page }) => {
+  await page.goto('/tools/');
+  let found = false;
+  for (let i = 0; i < 40 && !found; i++) {
+    await page.keyboard.press('Tab');
+    found = await page.evaluate(() => document.activeElement?.classList.contains('tool-card') ?? false);
+  }
+  expect(found, '用 Tab 找到 .tool-card').toBe(true);
+  await page.locator('.tool-card:focus').hover();
+  const o = await page.locator('.tool-card:focus').evaluate((e) => { const s = getComputedStyle(e); return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) }; });
+  expect(o.style).not.toBe('none');
+  expect(o.width).toBeGreaterThanOrEqual(2);
+});
+
 test.describe('對比 ≥ 4.5:1（淺色／深色）', () => {
   const samples: Array<[string, string, number]> = [
     ['/', '.hero-subtitle', 4.5], ['/', '.search-meta span', 4.5], ['/', '.handbook-question', 4.5], ['/', '.handbook-tool-name', 4.5], ['/', '.hero h1', 3],

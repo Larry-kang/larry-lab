@@ -59,6 +59,7 @@ main h2:not(.panel h2)::before {
 .card-grid { gap:20px; }
 .card,.tool-card,.table-scroll,.chart,.tool-form { transition:none; }
 .tool-card:hover { background:var(--accent-soft); border-color:var(--px-line); outline:0; }
+.tool-card:hover:focus-visible { outline:3px solid var(--focus,var(--accent)); outline-offset:2px; }
 .card-featured { background:var(--accent-soft); }
 .tool-card h3 { color:var(--accent-strong); }
 .rec-card,.rec-compact-item,.rec-logo-lg,.rec-logo-sm,.rec-cat-tag,.rec-status-badge,.rec-code,.rec-code code { border-radius:0; }
