@@ -1,5 +1,7 @@
 # 像素風 B「方格筆記本」（Notebook）設計說明
 
+> 這是 Larry Lab 的**可選風格**「像素」，預設為「經典」；切換機制與整體架構見 [THEME_SWITCH.md](THEME_SWITCH.md)。以下只說明像素風格本身。
+
 ## 設計概念
 Lab 是「把假設算清楚」的試算實驗室，所以視覺語彙取自實驗筆記：
 
@@ -10,8 +12,9 @@ Lab 是「把假設算清楚」的試算實驗室，所以視覺語彙取自實�
 - 像素 B 共用結構：2px 硬邊框、兩段硬陰影、虛線分隔；**按鈕按下位移 2px，資料區 hover 不位移**；標題與站名用像素字型，數字用 Roboto（tabular-nums）。
 
 ## 檔案與載入順序
-- `src/styles/pixel.css`：在 `BaseLayout.astro` 於 `global.css` **之後**匯入，純 CSS 疊層，不改頁面標記與計算邏輯。
-- `src/layouts/BaseLayout.astro`：匯入 `pixel.css`；淺色／深色各一個 `theme-color`（`#ffffff`／`#182826`，即 header 底色）；標題字型與 Roboto 400 的 preload；品牌名 `translate="no"`。
+- `src/styles/pixel.css`：在 `BaseLayout.astro` 依序 `global → a11y → skin-switch → pixel` 匯入，純 CSS 疊層，不改頁面標記與計算邏輯。**每條規則都限定在 `html[data-skin="pixel"]`**（以 `:where()` 不增加權重），沒有該屬性（沒有 JS、或選了經典）時完全不生效。此檔由 `assemble-pixel-css.py`（來自設計稿 CSS）產生，不手改。
+- `src/styles/a11y.css`：兩種風格共用的無障礙規則（見「焦點與錨點」）。
+- `src/layouts/BaseLayout.astro`：匯入上述 CSS；淺色／深色各一個 `theme-color`（`#ffffff`／`#182826`，即 header 底色）；品牌名 `translate="no"`；`<head>` 同步載入 `/skin.js`。**沒有靜態字型 preload**：像素字型只在像素風格啟用時由 `/skin.js` 預載。
 - `src/scripts/site.ts`：量測 sticky header 的實際高度，寫入 `--header-real-h`（見「焦點與錨點」）。
 - `public/fonts/`：`mrw-pixel-heading.woff2`、`roboto-latin-400-normal.woff2`、`roboto-latin-700-normal.woff2`，以及 `OFL.txt`、`Roboto-LICENSE.txt`（授權須隨字型散布）。`public/_headers` 的 CSP 已是 `font-src 'self'`，字型皆同源。
 - `scripts/pixel-heading-chars.txt`：標題字型子集的字元表；`tests/e2e/pixel-notebook.spec.ts` 會檢查所有靜態頁的 h1–h3 與站名字元都在表內。
@@ -27,9 +30,10 @@ Lab 是「把假設算清楚」的試算實驗室，所以視覺語彙取自實�
 - 像素字型只出現在 h1–h3 與站名；內文、表單、按鈕與所有數字不用像素字型。
 
 ## 焦點與錨點（無障礙）
+- 以下規則在 `a11y.css`，**經典與像素都適用**：
 - 觸控目標：導覽連結、分頁、`.btn.small`、`details > summary` 皆 ≥ 44px。
-- sticky header 會因導覽列換行而變高（實測約 64–169px，視視窗寬度而定），而 `global.css` 的 `--header-h` 固定為 60px。因此 `site.ts` 以 `ResizeObserver` 量測 `.site-header` 後設定 `--header-real-h`，`pixel.css` 用 `calc(var(--header-real-h, var(--header-h)) + 16px)` 作為 `html` 的 `scroll-padding-top` 與 h1–h3 的 `scroll-margin-top`，鍵盤焦點與錨點不會被 header 蓋住。沒有 JS 時退回 `--header-h`。刻意不直接覆寫 `--header-h`，因為 `.header-inner` 以它當 `min-height`，會形成回饋迴圈。
-- 焦點外框 3px，顏色用 `--focus`（淺色 `#126151`、深色 `#89d6be`）。
+- sticky header 會因導覽列換行而變高（實測約 64–169px，視視窗寬度而定），而 `global.css` 的 `--header-h` 固定為 60px。因此 `site.ts` 以 `ResizeObserver` 量測 `.site-header` 後設定 `--header-real-h`，`a11y.css` 用 `calc(var(--header-real-h, var(--header-h)) + 16px)` 作為 `html` 的 `scroll-padding-top` 與 h1–h3 的 `scroll-margin-top`，鍵盤焦點與錨點不會被 header 蓋住。沒有 JS 時退回 `--header-h`。刻意不直接覆寫 `--header-h`，因為 `.header-inner` 以它當 `min-height`，會形成回饋迴圈。
+- 焦點外框 3px：像素用 `--focus`（淺色 `#126151`、深色 `#89d6be`），經典退回 `--accent`；`.tool-card:hover:focus-visible` 保留外框。
 
 ## 已知限制
 - 答案數字寬度隨卡片以 container query 縮放（`9.5cqi`），金額位數過多（例如 15 位以上）時仍可能被截斷或超出。
