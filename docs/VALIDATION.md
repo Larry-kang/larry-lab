@@ -357,3 +357,13 @@ Running 94 tests using 1 worker
 - 首頁與工具總覽的共用入口同步更名；網址、工具清單和計算邏輯不變。
 - 更新 Playwright 測試的區域與按鈕名稱，仍檢查原網址與五個工具。
 - 本機驗證：型別、lint、159 個單元測試、SEO 建置，以及桌機與手機的 4 個入口測試通過。
+
+## 2026-12-08｜像素風 B「方格筆記本」（`agent/grok-bot/pixel-notebook`）
+
+基準 main `891bd3c`；設計與維護說明見 [PIXEL_STYLE.md](PIXEL_STYLE.md)。只新增 CSS 疊層、字型、BaseLayout 的 `theme-color`／字型 preload／品牌名 `translate="no"`，以及 `site.ts` 量測 sticky header 高度；不改計算邏輯、不改 `handbook-theme.spec.ts`（背景色維持 `#f4f7f3`／`#101c1b`）。
+- 紅→綠：先新增 `tests/unit/pixel-assets.test.ts`（對 main 6 失敗／1 通過）與 `tests/e2e/pixel-notebook.spec.ts`（對 main 35 失敗／43 通過，其餘為回歸防護）；實作後轉綠。review 階段再以失敗測試先行修正：sticky header 在手機換行高達約 102–169px 而 `--header-h` 固定 60px（新增 `scroll-padding` 隨寬度更新測試）、工具卡片 hover 時蓋掉焦點外框（新增鍵盤聚焦＋hover 測試）。
+- 本機 `npm run check`：0 errors、0 warnings、1 項既有提示；`npm run lint`：exit 0；`npx vitest run`：167 項通過（原 159 + 新增 8）；`npm run build`：31 頁，SEO／指南產物檢查 PASS。
+- 本機完整 Playwright（系統 Chrome，desktop 1440×900 與 mobile 360×740 兩個 project）：271 通過、0 失敗、1 略過（原 189 通過、1 略過 + 新增 82）；`handbook-theme.spec.ts` 未修改且全數通過。
+- 對比：淺色／深色共 76 組樣本（after）最低 5.82:1（大字門檻 3:1、內文 4.5:1 全過）；muted 文字壓在方格線上，淺色 5.09:1、深色 7.55:1。資料區 hover（24 項）無位移；按鈕按下位移 `matrix(1,0,0,1,2,2)`。390px 無橫向溢出。觸控目標（導覽、按鈕、分頁、摘要、表單）皆 ≥44px。
+- Impeccable：`detect` 5 頁、critique（單一脈絡降級執行）與 polish 結果見 PR 說明；`first-viewport-column-overflow` 2 筆 main 即存在。
+- 未執行（NOT RUN）：實體手機、螢幕閱讀器、Safari／Firefox；Cloudflare 預覽部署（CI 與合併後由作者確認）。
