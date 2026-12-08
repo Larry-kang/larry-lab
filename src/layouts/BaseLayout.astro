@@ -1,8 +1,11 @@
 ---
 import '../styles/global.css';
+import '../styles/a11y.css';
+import '../styles/skin-switch.css';
 import '../styles/pixel.css';
 import RecommendationPanel from '../components/RecommendationPanel.astro';
 import { navItems, site } from '../config/site';
+import { defaultSkinId, skinLabel, skins } from '../config/skins';
 import { serializeJsonLd } from '../lib/seo';
 import recommendationsFile from '../content/recommendations.json';
 import { publicRecommendations, validateRecommendations } from '../lib/recommendations';
@@ -38,9 +41,8 @@ const schema = structuredData ?? (Astro.url.pathname === '/' ? { '@context': 'ht
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#182826" />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/mrw-pixel-heading.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/roboto-latin-400-normal.woff2" crossorigin />
     <script is:inline src="/theme.js"></script>
+    <script is:inline src="/skin.js"></script>
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -86,6 +88,11 @@ const schema = structuredData ?? (Astro.url.pathname === '/' ? { '@context': 'ht
             }
           </ul>
         </nav>
+        <div class="skin-switch" role="group" aria-label={skinLabel} hidden>
+          {skins.map((skin) => (
+            <button type="button" class="skin-btn" data-skin-id={skin.id} aria-pressed={skin.id === defaultSkinId ? 'true' : 'false'}>{skin.label}</button>
+          ))}
+        </div>
         <label class="theme-control" hidden>
           <span class="sr-only">網站外觀</span>
           <select id="site-theme">
