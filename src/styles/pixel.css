@@ -1,0 +1,228 @@
+/* Larry Lab · 像素風 B「方格筆記本」(Notebook)。在 global.css / a11y.css / skin-switch.css 之後載入；所有規則限定在 html[data-skin="pixel"]（:where() 不增加權重），沒有該屬性時完全不生效。
+   標題像素字型 "MRW Pixel Heading" = Cubic 11 子集（SIL OFL 1.1，見 public/fonts/OFL.txt）；數字一律 Roboto + tabular-nums。
+   背景色沿用 global.css 的 --bg（#f4f7f3 / #101c1b），此檔不得重新定義 --bg。
+   螢光黃只作為 --marker 並僅用於答案數值（.cards-core 第一張 featured 卡的 .card-value）。 */
+@font-face { font-family:"MRW Pixel Heading"; src:url("/fonts/mrw-pixel-heading.woff2") format("woff2"); font-display:swap; }
+@font-face { font-family:"Roboto"; font-weight:400; src:url("/fonts/roboto-latin-400-normal.woff2") format("woff2"); font-display:swap; }
+@font-face { font-family:"Roboto"; font-weight:700; src:url("/fonts/roboto-latin-700-normal.woff2") format("woff2"); font-display:swap; }
+html[data-skin="pixel"] {
+  --px:2px;
+  --pixel-font:"MRW Pixel Heading","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --radius:0px;
+  font-family:"Roboto",system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;
+  --editorial-font:var(--pixel-font);
+}
+
+/* ---- headings (pixel font only here and on the site name) ---- */
+:where(html[data-skin="pixel"]) h1, :where(html[data-skin="pixel"]) h2, :where(html[data-skin="pixel"]) h3, :where(html[data-skin="pixel"]) .brand span, :where(html[data-skin="pixel"]) .handbook-index .hero h1, :where(html[data-skin="pixel"]) .handbook-reading h2 {
+  font-family:var(--pixel-font); font-weight:400; letter-spacing:0;
+  -webkit-font-smoothing:none; -moz-osx-font-smoothing:unset; font-smooth:never;
+}
+:where(html[data-skin="pixel"]) h1 { font-size:33px; line-height:44px; }
+:where(html[data-skin="pixel"]) h2 { font-size:22px; line-height:33px; }
+:where(html[data-skin="pixel"]) h3, :where(html[data-skin="pixel"]) .tool-card h3 { font-size:22px; line-height:33px; }
+:where(html[data-skin="pixel"]) .brand span { font-size:22px; line-height:33px; }
+@media (max-width:640px) { :where(html[data-skin="pixel"]) h1 { font-size:22px; line-height:33px; } :where(html[data-skin="pixel"]) h2, :where(html[data-skin="pixel"]) h3 { font-size:22px; } }
+:where(html[data-skin="pixel"]) main h2:not(.panel h2)::before {
+  content:""; display:block; height:4px; margin-bottom:.4rem;
+  background:repeating-linear-gradient(90deg,var(--px-line) 0 8px,transparent 8px 12px);
+}
+:where(html[data-skin="pixel"]) .handbook-results h2::before, :where(html[data-skin="pixel"]) .rec-title::before { display:none; }
+/* numbers are never pixel-font */
+:where(html[data-skin="pixel"]) :is(td,th,.num,.card-value,.card-note,.tab-badge,.mortgage-glance-value,time,input,select,.sample-tag) { font-variant-numeric:tabular-nums; }
+
+/* ---- header / footer ---- */
+:where(html[data-skin="pixel"]) .site-header { background:var(--hd-bg); border-bottom:4px solid var(--hd-edge); box-shadow:0 4px 0 0 var(--px-shadow); }
+:where(html[data-skin="pixel"]) .brand { color:var(--hd-fg); }
+:where(html[data-skin="pixel"]) .brand-mark, :where(html[data-skin="pixel"]) .brand-logo { border-radius:0; }
+:where(html[data-skin="pixel"]) .nav-list a { border-radius:0; color:var(--hd-fg); border:var(--px) solid transparent; }
+:where(html[data-skin="pixel"]) .nav-list a:hover { background:var(--hd-hover); }
+:where(html[data-skin="pixel"]) .nav-list a[aria-current='page'] { background:var(--hd-current-bg); color:var(--hd-current-fg); box-shadow:none; border-color:var(--hd-current-border); }
+:where(html[data-skin="pixel"]) .theme-control select { border-radius:0; border:var(--px) solid var(--px-line); background:var(--surface); color:var(--text); }
+:where(html[data-skin="pixel"]) .site-footer { border-top:var(--px) dashed var(--px-line); margin-top:56px; }
+:where(html[data-skin="pixel"]) .footer-links a { color:var(--text); }
+:where(html[data-skin="pixel"]) :focus-visible { border-radius:0; }
+:where(html[data-skin="pixel"]) .skip-link { border-radius:0; }
+
+/* ---- hard-edged surfaces: 2px border + two-step offset shadow, never moved on hover ---- */
+:where(html[data-skin="pixel"]) .tool-form, :where(html[data-skin="pixel"]) .tool-top, :where(html[data-skin="pixel"]) .card, :where(html[data-skin="pixel"]) .chart, :where(html[data-skin="pixel"]) .table-scroll, :where(html[data-skin="pixel"]) .panel, :where(html[data-skin="pixel"]) .tool-card, :where(html[data-skin="pixel"]) .rec-aside, :where(html[data-skin="pixel"]) .rec-mobile-wrap, :where(html[data-skin="pixel"]) .assumption-box, :where(html[data-skin="pixel"]) .mortgage-glance, :where(html[data-skin="pixel"]) .notice, :where(html[data-skin="pixel"]) .storage-management, :where(html[data-skin="pixel"]) .image-enlarge-overlay {
+  border:var(--px) solid var(--px-line); border-radius:0;
+}
+:where(html[data-skin="pixel"]) .tool-form, :where(html[data-skin="pixel"]) .card, :where(html[data-skin="pixel"]) .chart, :where(html[data-skin="pixel"]) .table-scroll, :where(html[data-skin="pixel"]) .tool-card, :where(html[data-skin="pixel"]) .rec-aside, :where(html[data-skin="pixel"]) .rec-mobile-wrap, :where(html[data-skin="pixel"]) .panel, :where(html[data-skin="pixel"]) .mortgage-glance, :where(html[data-skin="pixel"]) .assumption-box {
+  box-shadow:var(--px) var(--px) 0 0 var(--px-shadow), calc(var(--px)*2) calc(var(--px)*2) 0 0 var(--px-line);
+}
+:where(html[data-skin="pixel"]) .handbook-reading .panel { box-shadow:none; border:0; }
+:where(html[data-skin="pixel"]) .rec-aside { margin-right:6px; }
+:where(html[data-skin="pixel"]) .rec-mobile-wrap, :where(html[data-skin="pixel"]) .assumption-box, :where(html[data-skin="pixel"]) .chart, :where(html[data-skin="pixel"]) .table-scroll, :where(html[data-skin="pixel"]) .panel, :where(html[data-skin="pixel"]) .tool-card, :where(html[data-skin="pixel"]) .card, :where(html[data-skin="pixel"]) .mortgage-glance { margin-right:6px; }
+:where(html[data-skin="pixel"]) .cards { gap:16px; }
+:where(html[data-skin="pixel"]) .card-grid { gap:20px; }
+:where(html[data-skin="pixel"]) .card, :where(html[data-skin="pixel"]) .tool-card, :where(html[data-skin="pixel"]) .table-scroll, :where(html[data-skin="pixel"]) .chart, :where(html[data-skin="pixel"]) .tool-form { transition:none; }
+:where(html[data-skin="pixel"]) .tool-card:hover { background:var(--accent-soft); border-color:var(--px-line); outline:0; }
+:where(html[data-skin="pixel"]) .card-featured { background:var(--accent-soft); }
+:where(html[data-skin="pixel"]) .tool-card h3 { color:var(--accent-strong); }
+:where(html[data-skin="pixel"]) .rec-card, :where(html[data-skin="pixel"]) .rec-compact-item, :where(html[data-skin="pixel"]) .rec-logo-lg, :where(html[data-skin="pixel"]) .rec-logo-sm, :where(html[data-skin="pixel"]) .rec-cat-tag, :where(html[data-skin="pixel"]) .rec-status-badge, :where(html[data-skin="pixel"]) .rec-code, :where(html[data-skin="pixel"]) .rec-code code { border-radius:0; }
+:where(html[data-skin="pixel"]) .rec-card, :where(html[data-skin="pixel"]) .rec-compact-item { border-width:var(--px); }
+:where(html[data-skin="pixel"]) .sample-tag, :where(html[data-skin="pixel"]) .tab-badge, :where(html[data-skin="pixel"]) .adv-pill { border-radius:0; }
+:where(html[data-skin="pixel"]) .tab-badge, :where(html[data-skin="pixel"]) .adv-pill { border:var(--px) solid var(--line); }
+:where(html[data-skin="pixel"]) .notice { border-width:var(--px); }
+:where(html[data-skin="pixel"]) fieldset.list, :where(html[data-skin="pixel"]) fieldset.list-item { border-radius:0; border-width:var(--px); }
+:where(html[data-skin="pixel"]) fieldset.list-item { border-style:dashed; }
+:where(html[data-skin="pixel"]) .advanced-box { border-top:var(--px) dashed var(--px-line); }
+:where(html[data-skin="pixel"]) thead th { background:var(--surface-alt); border-bottom:var(--px) solid var(--px-line); }
+:where(html[data-skin="pixel"]) th, :where(html[data-skin="pixel"]) td { border-bottom:var(--px) solid var(--line); }
+:where(html[data-skin="pixel"]) .prose pre { border-radius:0; border:var(--px) solid var(--line); }
+:where(html[data-skin="pixel"]) .article-body img, :where(html[data-skin="pixel"]) .article-body figure img { border-radius:0; }
+
+/* ---- form controls: square, 2px, ink border ---- */
+:where(html[data-skin="pixel"]) .field input, :where(html[data-skin="pixel"]) .field select, :where(html[data-skin="pixel"]) .search-input, :where(html[data-skin="pixel"]) .theme-control select, :where(html[data-skin="pixel"]) .copy-input, :where(html[data-skin="pixel"]) .field-input-unit-wrap input {
+  border-radius:0; border:var(--px) solid var(--px-line);
+}
+:where(html[data-skin="pixel"]) .field input:focus-visible, :where(html[data-skin="pixel"]) .field select:focus-visible, :where(html[data-skin="pixel"]) .search-input:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+:where(html[data-skin="pixel"]) .field input[aria-invalid='true'] { border-color:var(--bad); }
+
+/* ---- buttons: the only elements that shift when pressed ---- */
+:where(html[data-skin="pixel"]) .btn, :where(html[data-skin="pixel"]) .tab, :where(html[data-skin="pixel"]) .btn-unit, :where(html[data-skin="pixel"]) .intent-chip, :where(html[data-skin="pixel"]) .rec-compact-act {
+  border-radius:0; border:var(--px) solid var(--px-line); box-shadow:var(--px) var(--px) 0 0 var(--px-line);
+  transition:none;
+}
+:where(html[data-skin="pixel"]) .btn:hover:not(:disabled), :where(html[data-skin="pixel"]) .intent-chip:hover, :where(html[data-skin="pixel"]) .btn-unit:hover { background:var(--accent-soft); border-color:var(--px-line); }
+:where(html[data-skin="pixel"]) .btn:active:not(:disabled), :where(html[data-skin="pixel"]) .tab:active, :where(html[data-skin="pixel"]) .btn-unit:active, :where(html[data-skin="pixel"]) .intent-chip:active { transform:translate(var(--px),var(--px)); box-shadow:none; }
+:where(html[data-skin="pixel"]) .btn.primary { background:var(--btn-fill); color:var(--btn-fg); border-color:var(--px-line); }
+:where(html[data-skin="pixel"]) .btn.primary:hover:not(:disabled) { background:var(--btn-fill-hover); border-color:var(--px-line); color:var(--btn-fg); }
+:where(html[data-skin="pixel"]) .btn.subtle { border-style:dashed; box-shadow:none; }
+:where(html[data-skin="pixel"]) .btn.subtle:active { transform:translate(var(--px),var(--px)); }
+:where(html[data-skin="pixel"]) .tab.active, :where(html[data-skin="pixel"]) .btn-unit.active { background:var(--btn-fill); color:var(--btn-fg); border-color:var(--px-line); box-shadow:none; transform:translate(var(--px),var(--px)); font-weight:700; }
+:where(html[data-skin="pixel"]) .tab:not(.active) { color:var(--text); }
+:where(html[data-skin="pixel"]) .tab-badge { color:var(--muted); }
+:where(html[data-skin="pixel"]) .tab.active .tab-badge { background:var(--surface); color:var(--text); }
+:where(html[data-skin="pixel"]) .btn-calc { font-size:1.05rem; }
+:where(html[data-skin="pixel"]) .intent-chip { color:var(--accent-strong); }
+:where(html[data-skin="pixel"]) .search-input-group .btn { white-space:nowrap; }
+
+/* semantic notices keep their own tone colours; only the shape changes */
+:where(html[data-skin="pixel"]) .notice-good, :where(html[data-skin="pixel"]) .notice-warn, :where(html[data-skin="pixel"]) .notice-bad { border-width:var(--px); }
+
+/* Compact the first mobile screen: 2px borders and hard shadows add height, so tighten gaps to keep the first input above the fold
+   (repo e2e FOLD-CORE-VERIFY requires the first mortgage input inside a 360x800 viewport). */
+@media (max-width:640px) {
+  :where(html[data-skin="pixel"]) .tool-form, :where(html[data-skin="pixel"]) .tool-top { padding:12px 14px; margin:8px 0; }
+  :where(html[data-skin="pixel"]) .site-header { border-bottom-width:2px; }
+  :where(html[data-skin="pixel"]) .tool-form, :where(html[data-skin="pixel"]) .tool-top { padding-top:8px; }
+  :where(html[data-skin="pixel"]) h1 { margin-bottom:.1em; }
+}
+
+/* ---- v2 additions (web-design-guidelines fixes) ---- */
+:where(html[data-skin="pixel"]) :is(h1,h2,h3) { text-wrap:balance; }
+html[data-skin="pixel"] { -webkit-tap-highlight-color:color-mix(in srgb, var(--accent) 25%, transparent); }
+
+/* Answer number scales with its own card (container query) so long amounts never wrap mid-number. */
+:where(html[data-skin="pixel"]) .tool-results .cards-core > .card-featured:first-child { container-type:inline-size; }
+:where(html[data-skin="pixel"]) .search-meta { flex-wrap:wrap; gap:4px 12px; }
+
+:where(html[data-skin="pixel"]) .image-enlarge-overlay .close-btn { border-radius:0; }
+
+/* ===== 色票：只新增像素 B 需要的 token；其餘（--bg --surface --text --muted --line --accent...）沿用 global.css ===== */
+html[data-skin="pixel"] {
+  --px-line:#17332f; --px-shadow:#126151; --btn-fill:#126151; --btn-fill-hover:#104d43; --btn-fg:#ffffff;
+  --hd-bg:#ffffff; --hd-edge:#17332f; --hd-fg:#17332f; --hd-hover:#deeee5; --hd-current-bg:#126151; --hd-current-fg:#ffffff; --hd-current-border:#17332f;
+  --grid:#d9e6dc; --marker:#FFE066; --marker-ink:#17332f; --focus:#126151;
+}
+@supports (color: light-dark(white, black)) {
+  html[data-skin="pixel"] {
+    --px-line:light-dark(#17332f, #8fc9b4);
+    --px-shadow:light-dark(#126151, #1f6b57);
+    --btn-fill:#126151;
+    --btn-fill-hover:light-dark(#104d43, #1a7b68);
+    --btn-fg:#ffffff;
+    --hd-bg:light-dark(#ffffff, #182826);
+    --hd-edge:light-dark(#17332f, #8fc9b4);
+    --hd-fg:light-dark(#17332f, #eef5f0);
+    --hd-hover:light-dark(#deeee5, #234039);
+    --hd-current-bg:#126151;
+    --hd-current-fg:#ffffff;
+    --hd-current-border:light-dark(#17332f, #8fc9b4);
+    --grid:light-dark(#d9e6dc, #1a2b28);
+    --marker:#FFE066;
+    --marker-ink:#17332f;
+    --focus:light-dark(#126151, #89d6be);
+  }
+}
+
+/* ===== Option 2 · Notebook ===== */
+/* Graph paper page. The grid is decoration only; every content surface is opaque. */
+:where(html[data-skin="pixel"]) body {
+  background-color:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:16px 16px;
+}
+:where(html[data-skin="pixel"]) .site-header { box-shadow:none; }
+:where(html[data-skin="pixel"]) .footer-inner, :where(html[data-skin="pixel"]) .site-footer { background:var(--surface); }
+
+/* Home: big heading left, "paper tape" of real questions right (question ┈┈ tool name). */
+:where(html[data-skin="pixel"]) .handbook-index { grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:clamp(24px,5vw,64px); align-items:start; border-bottom:0; padding-block:clamp(24px,5vw,56px) clamp(32px,5vw,64px); }
+:where(html[data-skin="pixel"]) .handbook-index .hero h1 { font-size:clamp(44px,7vw,66px); line-height:1.25; max-width:8.5em; margin:0 0 .4em; }
+:where(html[data-skin="pixel"]) .handbook-index .hero h1 span { display:block; }
+:where(html[data-skin="pixel"]) .handbook-index .hero-subtitle { color:var(--muted); max-width:30em; }
+:where(html[data-skin="pixel"]) .handbook-index .search-box-wrap { max-width:30rem; }
+:where(html[data-skin="pixel"]) .handbook-index .search-input { background:var(--surface); box-shadow:var(--px) var(--px) 0 0 var(--px-shadow); }
+:where(html[data-skin="pixel"]) .handbook-results {
+  background:var(--surface); border:var(--px) solid var(--px-line);
+  box-shadow:var(--px) var(--px) 0 0 var(--px-shadow), calc(var(--px)*2) calc(var(--px)*2) 0 0 var(--px-line);
+  padding:0 0 12px; margin:0 6px 12px 0;
+}
+:where(html[data-skin="pixel"]) .handbook-results h2 { margin:0; padding:14px 18px 12px; font-size:22px; border-bottom:var(--px) dashed var(--px-line); color:var(--text); }
+:where(html[data-skin="pixel"]) main .handbook-results h2::before { display:none; }
+:where(html[data-skin="pixel"]) .handbook-tools { margin:0; }
+:where(html[data-skin="pixel"]) .handbook-tools li { border-bottom:var(--px) dashed var(--line); }
+:where(html[data-skin="pixel"]) .handbook-tools li:last-child { border-bottom:0; }
+:where(html[data-skin="pixel"]) .handbook-tool { display:flex; align-items:baseline; gap:10px; padding:12px 18px; min-height:56px; color:var(--text); text-decoration:none; }
+:where(html[data-skin="pixel"]) .handbook-question { display:flex; flex:1 1 auto; align-items:baseline; gap:10px; font-size:1.02rem; font-weight:700; }
+:where(html[data-skin="pixel"]) .handbook-question::after { content:""; flex:1 1 24px; min-width:16px; border-bottom:var(--px) dotted var(--muted); transform:translateY(-.3em); }
+:where(html[data-skin="pixel"]) .handbook-tool-name { flex:none; color:var(--accent-strong); font-size:.9rem; font-weight:700; white-space:nowrap; }
+:where(html[data-skin="pixel"]) .handbook-tool:hover { background:var(--accent-soft); text-decoration:none; }
+:where(html[data-skin="pixel"]) .handbook-more { margin:8px 18px 0; }
+@media (max-width:780px) { :where(html[data-skin="pixel"]) .handbook-index { grid-template-columns:minmax(0,1fr); gap:28px; } :where(html[data-skin="pixel"]) .handbook-index .hero h1 { font-size:33px; } }
+
+/* Calculator: worksheet (question left / entry right) and an answer chip + tape rows on the result side. */
+@media (min-width:1280px) { :where(html[data-skin="pixel"]) .tool-workspace { grid-template-columns:minmax(440px,540px) minmax(400px,1fr); } }
+@media (min-width:560px) {
+  :where(html[data-skin="pixel"]) .tool-form .field { display:grid; grid-template-columns:minmax(0,38%) minmax(0,1fr); column-gap:14px; align-items:center; padding:10px 0; border-bottom:var(--px) dashed var(--line); }
+  :where(html[data-skin="pixel"]) .tool-form .field > label { grid-column:1; margin:0; }
+  :where(html[data-skin="pixel"]) .tool-form .field > :is(input,select,.field-input-unit-wrap,.unit-toggle-group) { grid-column:2; }
+  :where(html[data-skin="pixel"]) .tool-form .field > :not(label):not(input):not(select):not(.field-input-unit-wrap):not(.unit-toggle-group) { grid-column:1/-1; }
+}
+:where(html[data-skin="pixel"]) .tool-form .fields { gap:0 18px; }
+:where(html[data-skin="pixel"]) .tool-form .fields { grid-template-columns:minmax(0,1fr); }
+
+:where(html[data-skin="pixel"]) .tool-results .cards-core { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+:where(html[data-skin="pixel"]) .tool-results .cards-core > .card-featured:first-child { grid-column:1/-1; background:var(--surface); border-width:var(--px); padding:16px 20px 18px; }
+:where(html[data-skin="pixel"]) .tool-results .cards-core > .card-featured:first-child .card-label { color:var(--text); font-size:1.05rem; }
+:where(html[data-skin="pixel"]) .tool-results .cards-core > .card-featured:first-child .card-value {
+  display:inline-block; background:var(--marker); color:var(--marker-ink); font-size:clamp(22px,9.5cqi,72px); white-space:nowrap; overflow-wrap:normal; max-width:100%; line-height:1.05; font-weight:700;
+  padding:.04em .2em; margin:8px 0 10px; box-shadow:4px 4px 0 0 var(--px-line);
+}
+:where(html[data-skin="pixel"]) .tool-results .cards-core > .card-featured:first-child .card-note { color:var(--muted); font-size:.92rem; }
+:where(html[data-skin="pixel"]) .tool-results .cards-core > .card-featured:not(:first-child) { background:var(--surface); }
+:where(html[data-skin="pixel"]) .tool-results .cards-core > .card-featured:not(:first-child) .card-value { font-size:clamp(1.5rem,2.6vw,2rem); color:var(--accent-strong); }
+:where(html[data-skin="pixel"]) .tool-results .cards-secondary { display:block; background:var(--surface); border:var(--px) solid var(--px-line); box-shadow:var(--px) var(--px) 0 0 var(--px-shadow), calc(var(--px)*2) calc(var(--px)*2) 0 0 var(--px-line); margin-right:6px; }
+:where(html[data-skin="pixel"]) .tool-results .cards-secondary .card {
+  display:grid; grid-template-columns:auto minmax(16px,1fr) auto; grid-template-areas:"label lead value" "note note note"; align-items:baseline; column-gap:10px;
+  border:0; border-bottom:var(--px) dashed var(--line); box-shadow:none; margin:0; padding:10px 16px; background:transparent;
+}
+:where(html[data-skin="pixel"]) .tool-results .cards-secondary .card:last-child { border-bottom:0; }
+:where(html[data-skin="pixel"]) .tool-results .cards-secondary .card::before { content:""; grid-area:lead; border-bottom:var(--px) dotted var(--muted); transform:translateY(-.3em); }
+:where(html[data-skin="pixel"]) .tool-results .cards-secondary .card-label { grid-area:label; }
+:where(html[data-skin="pixel"]) .tool-results .cards-secondary .card-value { grid-area:value; margin:0; font-size:1.15rem; text-align:right; }
+:where(html[data-skin="pixel"]) .tool-results .cards-secondary .card-note { grid-area:note; }
+:where(html[data-skin="pixel"]) .card.tone-good, :where(html[data-skin="pixel"]) .card.tone-warn, :where(html[data-skin="pixel"]) .card.tone-bad { border-color:var(--px-line); }
+@media (max-width:640px) { :where(html[data-skin="pixel"]) .tool-results .cards-core { grid-template-columns:minmax(0,1fr); } }
+/* Mortgage lays its fields out in several columns, so keep label above entry there. */
+:where(html[data-skin="pixel"]) #tool-root[data-tool="mortgage"] .tool-form .field { display:block; }
+:where(html[data-skin="pixel"]) #tool-root[data-tool="mortgage"] .tool-form .field > label { display:block; margin-bottom:4px; }
+
+/* ---- 介面風格切換控制項（像素版）：2px 墨線、方角、硬陰影；按下＝實心 --btn-fill（白字 ≥4.5:1），沒有圓角與漸層 ---- */
+:where(html[data-skin="pixel"]) .skin-switch { border:var(--px) solid var(--px-line); border-radius:0; background:var(--hd-bg); box-shadow:var(--px) var(--px) 0 0 var(--px-line); margin-right:var(--px); }
+:where(html[data-skin="pixel"]) .skin-switch .skin-btn { color:var(--hd-fg); }
+:where(html[data-skin="pixel"]) .skin-switch .skin-btn + .skin-btn { border-left:var(--px) solid var(--px-line); }
+:where(html[data-skin="pixel"]) .skin-switch .skin-btn:hover { background:var(--hd-hover); }
+:where(html[data-skin="pixel"]) .skin-switch .skin-btn[aria-pressed="true"] { background:var(--btn-fill); color:var(--btn-fg); box-shadow:none; }

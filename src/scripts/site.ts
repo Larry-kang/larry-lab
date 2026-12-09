@@ -39,3 +39,12 @@ document.querySelectorAll<HTMLElement>('[data-offer-expires]').forEach((el) => {
   const date = el.dataset.offerExpires;
   if (date && now > new Date(`${date}T23:59:59+08:00`).getTime()) el.remove();
 });
+
+// sticky header 的實際高度（導覽列換行時會超過 --header-h 的 60px）；pixel.css 用它設定 scroll-padding／scroll-margin，
+// 讓鍵盤焦點與錨點捲動不會被 header 蓋住。--header-h 本身不動，避免與 .header-inner 的 min-height 形成回饋迴圈。
+const siteHeader = document.querySelector<HTMLElement>('.site-header');
+if (siteHeader) {
+  const syncHeaderHeight = () => document.documentElement.style.setProperty('--header-real-h', `${Math.ceil(siteHeader.getBoundingClientRect().height)}px`);
+  syncHeaderHeight();
+  new ResizeObserver(syncHeaderHeight).observe(siteHeader);
+}

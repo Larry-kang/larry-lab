@@ -1,0 +1,24 @@
+/* Larry Lab · 標頭的「介面風格」切換控制項（經典／像素）。兩種風格共用；像素風格的外觀覆寫在 pixel.css 結尾。
+   由 /skin.js 在 DOMContentLoaded 移除 hidden；沒有 JS 時整個控制項隱藏、維持經典。 */
+.skin-switch { display: inline-flex; align-items: stretch; border: 1px solid var(--control-line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.skin-switch[hidden] { display: none; }
+.skin-switch .skin-btn {
+  min-width: 56px; min-height: 44px; padding: 4px 12px; margin: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--text);
+  font: inherit; font-size: .85rem; cursor: pointer; touch-action: manipulation;
+}
+.skin-switch .skin-btn + .skin-btn { border-left: 1px solid var(--control-line); }
+.skin-switch .skin-btn:hover { background: var(--accent-soft); }
+.skin-switch .skin-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent-strong); }
+/* 手機（≤640px）：標頭是 2 欄 grid（品牌＋外觀選單／導覽列）。多一列會讓標頭增高約 50px，
+   已超過既有 e2e 的首屏預算（360×800 第一個輸入必須在視口內，只剩約 5px 餘裕），所以切換控制項與外觀選單並排放在第 1 列：
+   欄位改為 品牌｜切換｜外觀選單，導覽列仍在第 2 列，標頭高度不變。 */
+@media (max-width: 640px) {
+  .header-inner { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 8px; }
+  .skin-switch { grid-row: 1; grid-column: 2; }
+  .theme-control { grid-column: 3; }
+}
+/* ≤460px 放不下完整品牌字樣（品牌 169 + 切換 90 + 選單 147 > 內容寬 332）：只留 logo，品牌連結仍有 aria-label「Larry Lab 首頁」。 */
+@media (max-width: 460px) {
+  .brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+}

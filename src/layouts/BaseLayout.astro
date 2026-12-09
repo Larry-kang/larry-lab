@@ -1,7 +1,11 @@
 ---
 import '../styles/global.css';
+import '../styles/a11y.css';
+import '../styles/skin-switch.css';
+import '../styles/pixel.css';
 import RecommendationPanel from '../components/RecommendationPanel.astro';
 import { navItems, site } from '../config/site';
+import { defaultSkinId, skinLabel, skins } from '../config/skins';
 import { serializeJsonLd } from '../lib/seo';
 import recommendationsFile from '../content/recommendations.json';
 import { publicRecommendations, validateRecommendations } from '../lib/recommendations';
@@ -35,7 +39,10 @@ const schema = structuredData ?? (Astro.url.pathname === '/' ? { '@context': 'ht
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#182826" />
     <script is:inline src="/theme.js"></script>
+    <script is:inline src="/skin.js"></script>
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -68,7 +75,7 @@ const schema = structuredData ?? (Astro.url.pathname === '/' ? { '@context': 'ht
       <div class="header-inner">
         <a class="brand" href="/" aria-label="Larry Lab 首頁">
           <img src="/app-icon.svg" alt="" width="32" height="32" class="brand-logo" decoding="async" />
-          <span>Larry Lab</span>
+          <span translate="no">Larry Lab</span>
         </a>
         <nav aria-label="主要導覽">
           <ul class="nav-list">
@@ -81,6 +88,11 @@ const schema = structuredData ?? (Astro.url.pathname === '/' ? { '@context': 'ht
             }
           </ul>
         </nav>
+        <div class="skin-switch" role="group" aria-label={skinLabel} hidden>
+          {skins.map((skin) => (
+            <button type="button" class="skin-btn" data-skin-id={skin.id} aria-pressed={skin.id === defaultSkinId ? 'true' : 'false'}>{skin.label}</button>
+          ))}
+        </div>
         <label class="theme-control" hidden>
           <span class="sr-only">網站外觀</span>
           <select id="site-theme">

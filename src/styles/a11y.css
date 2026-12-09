@@ -1,0 +1,36 @@
+/* Larry Lab · 兩種風格（經典／像素）共用的無障礙與互動規則。
+   不限定 data-skin；只放「兩種風格都該有」的規則，純視覺的像素樣式留在 pixel.css。
+   載入順序：global.css → a11y.css → skin-switch.css → pixel.css。此檔不得重新定義 --bg。 */
+
+/* sticky header 的實際高度會因導覽列換行而變（64–169px）；site.ts 量測後寫入 --header-real-h，沒有 JS 時退回 --header-h。 */
+html { scroll-padding-top: calc(var(--header-real-h, var(--header-h)) + 16px); }
+:is(h1, h2, h3) { scroll-margin-top: calc(var(--header-real-h, var(--header-h)) + 16px); }
+
+:is(a, button, summary, select, input, label, .btn, .tab) { touch-action: manipulation; }
+
+/* 焦點環：3px、offset 2px；--focus 只有像素風格定義，經典退回 --accent。 */
+:is(a, button, input, select, summary):focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 2px; }
+/* .tool-card:hover 會把 outline 關掉；鍵盤焦點停在被滑鼠懸停的卡片上時環線必須保留。 */
+.tool-card:hover:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* 觸控目標 ≥44px（global.css 在手機把 .tab 縮成 38px；.btn.small 為 38px；FAQ summary 為 26px）。 */
+.nav-list a { min-width: 44px; justify-content: center; }
+.tab, .btn.small, .btn.tiny { min-height: 44px; }
+details > summary { min-height: 44px; padding-block: 9px; box-sizing: border-box; }
+.image-enlarge-overlay { overscroll-behavior: contain; }
+
+/* #results-heading 在 global.css 手機版寫死 scroll-margin-top 104/112px；標頭實際高度可到 150px 以上，改用量測值。 */
+#results-heading { scroll-margin-top: calc(var(--header-real-h, var(--header-h)) + 16px); }
+
+/* 手機首屏補償：上面的 44px 觸控目標讓首屏多了約 7px，既有 e2e（360×800 第一個基本輸入在視口內）只剩約 5px 餘裕，
+   所以把這些高度由間距吸收（兩種風格共用；像素風格原本就有同一組補償）。 */
+@media (max-width: 640px) {
+  .scenario-tabs { margin: 8px 0; gap: 6px; }
+  .tabs-header, .tabs-actions { gap: 6px; }
+  .mortgage-glance { padding: 6px 10px; }
+  .tool-workspace { margin: 8px 0; }
+}
