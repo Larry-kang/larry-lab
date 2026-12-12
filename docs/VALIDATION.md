@@ -1,5 +1,12 @@
 # Larry Lab 本輪缺陷收尾與驗收補強驗證紀錄（VALIDATION REPORT）
 
+## 2026-12-12｜PWA 安裝支援
+
+- 基礎版本：`6f882cb306fd80c0bb46e0f1fa0210263946aa1e`。範圍只包含 Larry Lab 的安裝資訊、圖示與斷線提示，不調整工具、版面、主題或發布平台。
+- 通過：`npm ci`、`npm run check`（0 錯誤、1 項既有提示）、`npm run lint`、`npm test`（181 項）、`npm run build`（含 SEO／指南產物檢查）。
+- 通過：`playwright test tests/e2e/pwa.spec.ts`（本機 Chromium 替代執行檔，桌機與 Pixel 5 模擬共 4 項）。涵蓋首頁／工具頁 manifest、四個 PNG、service worker 接管、斷線提示、同路徑重新載入與空的 Cache Storage。另核對 maskable 的 40% 半徑安全區。
+- 待驗證：正式 Cloudflare 站點的安裝與 Android 實機主畫面。Larry Lab 需要連線載入，不提供離線試算；瀏覽器的既有本機儲存行為沒有改動。
+
 ## 2026-12-07｜時代人生遊玩網址修正
 
 - 變更提交 `a4acc2d`：關於頁的遊玩入口改用 `play.larrykang.com`，原始碼入口與主選單不變。
