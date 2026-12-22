@@ -150,7 +150,10 @@ const issuerChips = [
               <span class="cc-kpi-label">不可用</span>
             </div>
           </div>
-          <p class="cc-stats-sub">升級自 Google 表單「查看分析」· 最近回報 {initialStats.latestDate}</p>
+          <p class="cc-stats-sub">
+            <span class="cc-stats-sub-item">升級自 Google 表單「查看分析」</span>
+            <span class="cc-stats-sub-item cc-stats-sub-latest">最近回報 <time datetime={initialStats.latestDate}>{initialStats.latestDate}</time></span>
+          </p>
         </div>
       </aside>
     </div>

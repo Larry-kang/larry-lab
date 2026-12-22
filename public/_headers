@@ -13,5 +13,12 @@
 /sw.js
   Cache-Control: no-cache
 
+# /crypto-cards 需要載入 Cloudflare Turnstile。Pages 會把 /* 與較窄規則的同名 header 疊加，
+# 瀏覽器對多條 CSP 取交集，導致 Turnstile 被 /* 的 CSP 擋下；先解除繼承再設定單一路徑 CSP。
+/crypto-cards
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum https://challenges.cloudflare.com; font-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none';
+
 /crypto-cards/*
+  ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum https://challenges.cloudflare.com; font-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none';

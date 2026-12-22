@@ -271,7 +271,7 @@ function initCryptoCardsPage(): void {
           <span class="cc-kpi-label">不可用</span>
         </div>
       </div>
-      <p class="cc-stats-sub">升級自 Google 表單「查看分析」· 最近回報 ${escapeHtml(stats.latestDate || '—')}</p>
+      <p class="cc-stats-sub"><span class="cc-stats-sub-item">升級自 Google 表單「查看分析」</span> <span class="cc-stats-sub-item cc-stats-sub-latest">最近回報 <time${stats.latestDate ? ` datetime="${escapeHtml(stats.latestDate)}"` : ''}>${escapeHtml(stats.latestDate || '—')}</time></span></p>
       <div class="cc-ratio-block">
         <div class="cc-block-head">
           <span>成功／失敗比例</span>
