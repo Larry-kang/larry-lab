@@ -10,6 +10,7 @@ import {
   toGoogleFormMethod,
   validateSubmission,
   type CryptoCardRecord,
+  type ValidSubmission,
 } from './crypto-cards';
 
 /**
@@ -101,7 +102,7 @@ export async function handleCryptoCardsGet(opts: {
 async function submitToGas(opts: {
   env: CryptoCardsApiEnv;
   fetchFn: typeof fetch;
-  valid: Awaited<ReturnType<typeof validateSubmission>> extends { ok: true; data: infer D } ? D : never;
+  valid: ValidSubmission;
 }): Promise<Response> {
   const gasUrl = (opts.env.CRYPTO_CARDS_GAS_URL || '').trim();
   const gasSecret = (opts.env.CRYPTO_CARDS_GAS_SECRET || '').trim();
@@ -188,7 +189,7 @@ async function submitToGas(opts: {
 async function submitToGoogleForm(opts: {
   env: CryptoCardsApiEnv;
   fetchFn: typeof fetch;
-  valid: Awaited<ReturnType<typeof validateSubmission>> extends { ok: true; data: infer D } ? D : never;
+  valid: ValidSubmission;
 }): Promise<Response> {
   const formUrl = (opts.env.CRYPTO_CARDS_FORM_URL || GOOGLE_FORM_RESPONSE_URL).trim();
   const formBody = buildGoogleFormBody(opts.valid);
