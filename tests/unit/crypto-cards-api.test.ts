@@ -250,6 +250,7 @@ describe('POST /api/crypto-cards', () => {
     const body = await res.json();
     expect(body.ok).toBe(false);
     expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.error).toBe('寫入回報資料時發生錯誤，請稍後再試或改用原表單回報。');
     expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
   });
 
@@ -275,6 +276,7 @@ describe('POST /api/crypto-cards', () => {
     expect(res.status).toBe(503);
     const body = await res.json();
     expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.error).toBe('寫入回報資料時發生錯誤，請稍後再試或改用原表單回報。');
     expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
   });
 
@@ -300,6 +302,7 @@ describe('POST /api/crypto-cards', () => {
     expect(res.status).toBe(503);
     const body = await res.json();
     expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.error).toBe('寫入回報資料時發生錯誤，請稍後再試或改用原表單回報。');
     expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
   });
 
@@ -325,6 +328,7 @@ describe('POST /api/crypto-cards', () => {
     expect(res.status).toBe(503);
     const body = await res.json();
     expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.error).toBe('寫入回報資料時發生錯誤，請稍後再試或改用原表單回報。');
     expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
   });
 

@@ -2,7 +2,8 @@
  * Google Apps Script Web App for Larry Lab crypto-cards submissions.
  *
  * 部署說明：
- * 1. 在 Google Apps Script 專案中新增此程式碼。
+ * 1. 開啟目標試算表，點選「擴充功能 → Apps Script」，以建立綁定此試算表的容器綁定腳本，
+ *    並貼上此程式碼（綁定腳本才能使用 getActiveSpreadsheet()）。
  * 2. 部署 → 新增部署 → 類型選「網頁應用程式」。
  * 3. 執行身分：「我」（你的 Google 帳號）。
  * 4. 存取權：「任何人」。
@@ -35,7 +36,7 @@
 function doPost(e) {
   try {
     // 解析請求內容
-    const contents = e.postData?.contents;
+    const contents = e && e.postData && e.postData.contents;
     if (!contents) {
       return jsonResponse({ ok: false });
     }
@@ -50,7 +51,7 @@ function doPost(e) {
     // 驗證共享密鑰
     const scriptProperties = PropertiesService.getScriptProperties();
     const expectedSecret = scriptProperties.getProperty('SHARED_SECRET');
-    if (!expectedSecret || payload.secret !== expectedSecret) {
+    if (!payload || typeof payload !== 'object' || !expectedSecret || payload.secret !== expectedSecret) {
       return jsonResponse({ ok: false });
     }
 

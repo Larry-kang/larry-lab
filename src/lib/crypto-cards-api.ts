@@ -99,13 +99,27 @@ export async function handleCryptoCardsGet(opts: {
   );
 }
 
+const GAS_UPSTREAM_FAILED_MESSAGE = '寫入回報資料時發生錯誤，請稍後再試或改用原表單回報。';
+
+function gasUpstreamFailed(): Response {
+  return new Response(
+    JSON.stringify({
+      ok: false,
+      code: 'UPSTREAM_FAILED',
+      error: GAS_UPSTREAM_FAILED_MESSAGE,
+      formUrl: GOOGLE_FORM_VIEW_URL,
+    }),
+    { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
+  );
+}
+
 async function submitToGas(opts: {
   env: CryptoCardsApiEnv;
   fetchFn: typeof fetch;
   valid: ValidSubmission;
 }): Promise<Response> {
   const gasUrl = (opts.env.CRYPTO_CARDS_GAS_URL || '').trim();
-  const gasSecret = (opts.env.CRYPTO_CARDS_GAS_SECRET || '').trim();
+  const gasSecret = opts.env.CRYPTO_CARDS_GAS_SECRET || '';
   const valid = opts.valid;
 
   const gasBody = {
@@ -129,31 +143,15 @@ async function submitToGas(opts: {
     });
 
     if (!gasRes.ok) {
-      const errorText = await gasRes.text().catch(() => '');
-      return new Response(
-        JSON.stringify({
-          ok: false,
-          code: 'UPSTREAM_FAILED',
-          error: `GAS Web App 回應錯誤 (${gasRes.status})${errorText ? `: ${errorText}` : ''}`,
-          formUrl: GOOGLE_FORM_VIEW_URL,
-        }),
-        { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
-      );
+      // Do not leak upstream status/body to the client.
+      return gasUpstreamFailed();
     }
 
     let gasJson: unknown;
     try {
       gasJson = await gasRes.json();
     } catch {
-      return new Response(
-        JSON.stringify({
-          ok: false,
-          code: 'UPSTREAM_FAILED',
-          error: 'GAS Web App 回應非有效 JSON',
-          formUrl: GOOGLE_FORM_VIEW_URL,
-        }),
-        { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
-      );
+      return gasUpstreamFailed();
     }
 
     if (gasJson && typeof gasJson === 'object' && 'ok' in gasJson && gasJson.ok === true) {
@@ -161,28 +159,10 @@ async function submitToGas(opts: {
       return new Response(null, { status: 200, headers: { 'X-GAS-OK': 'true' } });
     }
 
-    const errorMsg = gasJson && typeof gasJson === 'object' && 'error' in gasJson
-      ? String((gasJson as Record<string, unknown>).error)
-      : 'GAS Web App 回應 ok !== true';
-    return new Response(
-      JSON.stringify({
-        ok: false,
-        code: 'UPSTREAM_FAILED',
-        error: errorMsg,
-        formUrl: GOOGLE_FORM_VIEW_URL,
-      }),
-      { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
-    );
-  } catch (err) {
-    return new Response(
-      JSON.stringify({
-        ok: false,
-        code: 'UPSTREAM_FAILED',
-        error: `連線至 GAS Web App 失敗: ${err instanceof Error ? err.message : String(err)}`,
-        formUrl: GOOGLE_FORM_VIEW_URL,
-      }),
-      { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
-    );
+    // Do not forward upstream "error" text to the client.
+    return gasUpstreamFailed();
+  } catch {
+    return gasUpstreamFailed();
   }
 }
 
