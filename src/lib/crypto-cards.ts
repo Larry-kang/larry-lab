@@ -424,6 +424,8 @@ export function buildGoogleFormBody(valid: ValidSubmission): URLSearchParams {
   params.set(GOOGLE_FORM_ENTRIES.place, valid.place);
   params.set(GOOGLE_FORM_ENTRIES.success, valid.ok ? '是' : '否');
   params.set(GOOGLE_FORM_ENTRIES.note, valid.note);
+  params.set('fvv', '1');
+  params.set('pageHistory', '0');
   return params;
 }
 

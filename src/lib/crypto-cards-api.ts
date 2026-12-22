@@ -190,17 +190,40 @@ export async function handleCryptoCardsPost(opts: {
   try {
     const formRes = await fetchFn(formUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml',
+      },
       body: formBody.toString(),
       redirect: 'manual',
     });
 
-    if (formRes.status < 200 || formRes.status >= 400) {
+    if (formRes.status !== 200) {
       return new Response(
         JSON.stringify({
           ok: false,
           code: 'UPSTREAM_FAILED',
           error: '寫入 Google 表單時發生錯誤，請稍後再試或改用原表單回報。',
+          formUrl: GOOGLE_FORM_VIEW_URL,
+        }),
+        { status: 502, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
+      );
+    }
+
+    const formText = await formRes.text();
+    const confirmationMarkers = [
+      '我們已經收到你回覆的表單',
+      'freebirdFormviewerViewResponseConfirmationMessage',
+      'data-response',
+    ];
+    const hasConfirmation = confirmationMarkers.some((m) => formText.includes(m));
+    if (!hasConfirmation) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          code: 'UPSTREAM_FAILED',
+          error: 'Google 表單未確認收到回覆，請稍後再試或改用原表單回報。',
           formUrl: GOOGLE_FORM_VIEW_URL,
         }),
         { status: 502, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
