@@ -187,10 +187,11 @@ describe('POST /api/crypto-cards', () => {
     expect(gasInit.method).toBe('POST');
     expect(gasInit.headers).toEqual(
       expect.objectContaining({
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json; charset=utf-8',
+        Accept: 'application/json',
       })
     );
-    expect(gasInit.redirect).toBe('follow');
+    expect(gasInit.redirect).toBe('manual');
     const gasBody = JSON.parse(String(gasInit.body));
     expect(gasBody.secret).toBe('gas-shared-secret');
     expect(gasBody.issuer).toBe('Ether.fi');
@@ -199,6 +200,106 @@ describe('POST /api/crypto-cards', () => {
     expect(gasBody.place).toBe('全家');
     expect(gasBody.note).toBe('實測成功');
     expect(gasBody.ok).toBe(true);
+  });
+
+  function gasPostRequest() {
+    return new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+  }
+
+  it('GAS: POST 302 to script.googleusercontent.com is followed with GET and returns 201 on { ok: true }', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const echoUrl = 'https://script.googleusercontent.com/macros/echo?user_content_key=abc';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { Location: echoUrl } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: gasUrl,
+      CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
+    };
+
+    const res = await handleCryptoCardsPost({ request: gasPostRequest(), env, fetchFn: fetchMock });
+    expect(res.status).toBe(201);
+    expect((await res.json()).ok).toBe(true);
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const [, postInit] = fetchMock.mock.calls[1];
+    expect(postInit.method).toBe('POST');
+    expect(postInit.redirect).toBe('manual');
+    expect(postInit.headers).toEqual(
+      expect.objectContaining({
+        'Content-Type': 'application/json; charset=utf-8',
+        Accept: 'application/json',
+      }),
+    );
+    const [getUrl, getInit] = fetchMock.mock.calls[2];
+    expect(String(getUrl)).toBe(echoUrl);
+    expect(getInit.method ?? 'GET').toBe('GET');
+    expect(getInit.redirect).toBe('follow');
+    expect(getInit.headers).toEqual(expect.objectContaining({ Accept: 'application/json' }));
+    expect(getInit.body).toBeUndefined();
+  });
+
+  it('GAS: POST 302 to a disallowed Location returns 503 without following it', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { Location: 'https://evil.example/steal' } }));
+
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: gasUrl,
+      CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
+    };
+
+    const res = await handleCryptoCardsPost({ request: gasPostRequest(), env, fetchFn: fetchMock });
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+    // Turnstile verify + initial GAS POST only
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('GAS: failure log line never contains the secret or full redirect URL', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 302,
+            headers: { Location: 'https://evil.example/steal?token=leak-me' },
+          }),
+        );
+      const env: CryptoCardsApiEnv = {
+        TURNSTILE_SECRET_KEY: 'secret-key',
+        CRYPTO_CARDS_GAS_URL: gasUrl,
+        CRYPTO_CARDS_GAS_SECRET: 'super-secret-gas-value',
+      };
+      const res = await handleCryptoCardsPost({ request: gasPostRequest(), env, fetchFn: fetchMock });
+      expect(res.status).toBe(503);
+      expect(errSpy).toHaveBeenCalledTimes(1);
+      const logged = JSON.stringify(errSpy.mock.calls[0]);
+      expect(logged).toContain('[crypto-cards] gas upstream failed');
+      expect(logged).not.toContain('super-secret-gas-value');
+      expect(logged).not.toContain('leak-me');
+      expect(errSpy.mock.calls[0][1]).toEqual(
+        expect.objectContaining({ locationHost: 'evil.example', hasSecret: true }),
+      );
+    } finally {
+      errSpy.mockRestore();
+    }
   });
 
   it('when CRYPTO_CARDS_GAS_URL is set but secret is not set, sends empty string secret', async () => {

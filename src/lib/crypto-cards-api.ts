@@ -113,6 +113,31 @@ function gasUpstreamFailed(): Response {
   );
 }
 
+const GAS_REDIRECT_STATUSES = new Set([301, 302, 303]);
+const GAS_ALLOWED_REDIRECT_HOSTS = new Set(['script.google.com', 'script.googleusercontent.com']);
+
+function parseGasRedirectLocation(location: string | null): URL | null {
+  if (!location) return null;
+  try {
+    const url = new URL(location);
+    if (url.protocol === 'https:' && GAS_ALLOWED_REDIRECT_HOSTS.has(url.hostname)) {
+      return url;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function gasRedirectHost(location: string | null): string | null {
+  if (!location) return null;
+  try {
+    return new URL(location).hostname;
+  } catch {
+    return null;
+  }
+}
+
 async function submitToGas(opts: {
   env: CryptoCardsApiEnv;
   fetchFn: typeof fetch;
@@ -132,26 +157,54 @@ async function submitToGas(opts: {
     ok: valid.ok,
   };
 
+  // Safe diagnostics only: never log gasSecret, payload, or full Location URL/query.
+  const fail = (stage: string, res: Response | null, locationHost: string | null = null): Response => {
+    console.error('[crypto-cards] gas upstream failed', {
+      stage,
+      status: res ? res.status : null,
+      locationHost,
+      contentType: res ? res.headers.get('content-type') : null,
+      hasSecret: Boolean(gasSecret),
+    });
+    return gasUpstreamFailed();
+  };
+
   try {
-    const gasRes = await opts.fetchFn(gasUrl, {
+    const postRes = await opts.fetchFn(gasUrl, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json; charset=utf-8',
+        Accept: 'application/json',
       },
-      redirect: 'follow',
+      redirect: 'manual',
       body: JSON.stringify(gasBody),
     });
 
-    if (!gasRes.ok) {
-      // Do not leak upstream status/body to the client.
-      return gasUpstreamFailed();
+    let finalRes: Response = postRes;
+
+    if (GAS_REDIRECT_STATUSES.has(postRes.status)) {
+      const location = postRes.headers.get('location');
+      const redirectUrl = parseGasRedirectLocation(location);
+      if (!redirectUrl) {
+        return fail('redirect_location', postRes, gasRedirectHost(location));
+      }
+      // Apps Script returns the result at the echo URL; fetch it with GET.
+      finalRes = await opts.fetchFn(redirectUrl.toString(), {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        redirect: 'follow',
+      });
+    }
+
+    if (!finalRes.ok) {
+      return fail('status', finalRes);
     }
 
     let gasJson: unknown;
     try {
-      gasJson = await gasRes.json();
+      gasJson = await finalRes.json();
     } catch {
-      return gasUpstreamFailed();
+      return fail('json_parse', finalRes);
     }
 
     if (gasJson && typeof gasJson === 'object' && 'ok' in gasJson && gasJson.ok === true) {
@@ -159,10 +212,9 @@ async function submitToGas(opts: {
       return new Response(null, { status: 200, headers: { 'X-GAS-OK': 'true' } });
     }
 
-    // Do not forward upstream "error" text to the client.
-    return gasUpstreamFailed();
+    return fail('not_ok', finalRes);
   } catch {
-    return gasUpstreamFailed();
+    return fail('network', null);
   }
 }
 
