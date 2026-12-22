@@ -91,3 +91,21 @@ npx impeccable detect https://lab.larrykang.com/tools/mortgage/
 ```
 
 `.gitignore` 已加入 `# impeccable-ignore-start` … `# impeccable-ignore-end` 區塊，略過 ephemeral 路徑與平台 engine binary；共享的 `.impeccable/config.json` 會納入版控。
+
+---
+
+## 幣圈信用卡台灣可使用地點（`/crypto-cards/`）與 Cloudflare Pages 環境變數
+
+`/crypto-cards/` 透過 Cloudflare Pages Function（`functions/api/crypto-cards.ts`，路由 `/api/crypto-cards`）讀取公開 Google Sheet 並提供表單回報。
+
+於 Cloudflare Pages 專案設定（Settings → Environment variables）需補設以下變數：
+
+| 變數名稱 | 必要性 | 說明 |
+| --- | --- | --- |
+| `TURNSTILE_SITE_KEY` | **必填**（啟用站內回報） | Cloudflare Turnstile 公開 Site Key（前端渲染人機驗證用；亦可設為 `PUBLIC_TURNSTILE_SITE_KEY`） |
+| `TURNSTILE_SECRET_KEY` | **必填**（啟用站內回報） | Cloudflare Turnstile 密鑰（僅供 Pages Function 後端驗證，**絕不可**寫入 repo 或回傳前端） |
+| `CRYPTO_CARDS_SHEET_ID` | 選填 | 覆寫預設 Google Sheet ID（預設 `1JnsS45QVy5AaBT2v2lVMcx1Hm6mfETEsTRZcBuMXUFs`） |
+| `CRYPTO_CARDS_SHEET_TAB` | 選填 | 覆寫預設分頁名稱（預設 `表單回應 1`） |
+| `CRYPTO_CARDS_FORM_URL` | 選填 | 覆寫預設 Google Form `formResponse` 端點 |
+
+**未設定時的安全行為（Fail Closed）**：若尚未設定 `TURNSTILE_SECRET_KEY`，`GET /api/crypto-cards` 仍可正常讀取與快取地點列表，但 `POST /api/crypto-cards` 會直接回傳 `503`（`TURNSTILE_NOT_CONFIGURED`）拒絕未經人機驗證的寫入，並於前端顯示原 Google 表單備援連結，絕不會靜默略過防濫用驗證。

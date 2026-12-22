@@ -1,7 +1,7 @@
 {
   "/": {
-    "updatedAt": "2026-12-06",
-    "reviewNote": "保留工具索引、搜尋與試算，另增Larry 市場觀測站站外入口。"
+    "updatedAt": "2026-12-22",
+    "reviewNote": "保留工具索引、搜尋與試算，新增幣圈信用卡台灣可使用地點查詢入口。"
   },
   "/guides/mortgage/term/": {
     "updatedAt": "2026-11-21",
@@ -12,8 +12,8 @@
     "reviewNote": "房貸寬限期範例"
   },
   "/tools/": {
-    "updatedAt": "2026-12-06",
-    "reviewNote": "保留原工具清單、分類和搜尋，另增Larry 市場觀測站站外入口。"
+    "updatedAt": "2026-12-22",
+    "reviewNote": "保留原工具清單、分類和搜尋，新增幣圈信用卡台灣可使用地點查詢入口。"
   },
   "/methodology/": {
     "updatedAt": "2026-10-19",
@@ -30,5 +30,9 @@
   "/privacy/": {
     "updatedAt": "2026-12-06",
     "reviewNote": "說明外觀偏好只留本機，以及如何還原為跟隨系統。"
+  },
+  "/crypto-cards/": {
+    "updatedAt": "2026-12-22",
+    "reviewNote": "新增幣圈信用卡台灣可使用地點查詢與回報頁面（支援即時查詢、統計與回報）。"
   }
 }
