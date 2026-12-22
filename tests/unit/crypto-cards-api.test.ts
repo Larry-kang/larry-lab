@@ -1,0 +1,168 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  handleCryptoCardsGet,
+  handleCryptoCardsPost,
+  type CryptoCardsApiEnv,
+} from '../../src/lib/crypto-cards-api';
+import { GOOGLE_FORM_ENTRIES, GOOGLE_FORM_VIEW_URL } from '../../src/lib/crypto-cards';
+
+const SAMPLE_CSV = [
+  '"時間戳記","發行","卡片種類","使用情境","使用地點","補充","是否交易成功"',
+  '"2026/03/15 下午 2:00:00","Crypto.com","VISA","Google Pay","7-11","","是"',
+  '"2025/11/11 下午 5:51:06","Ether.fi","VISA","Apple Pay","中油（自助加油","顯示被拒絕","否"',
+].join('\n');
+
+describe('GET /api/crypto-cards', () => {
+  it('fetches live sheet CSV, normalizes records, sets cache header, and exposes public Turnstile site key only', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(SAMPLE_CSV, { status: 200 }));
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SITE_KEY: '0x4AAAAAA_PUBLIC_KEY',
+      TURNSTILE_SECRET_KEY: '0x4AAAAAA_SECRET_DO_NOT_EXPOSE',
+    };
+
+    const res = await handleCryptoCardsGet({ env, fetchFn: fetchMock });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toContain('s-maxage=300');
+
+    const body = await res.json();
+    expect(body.source).toBe('live');
+    expect(body.records).toHaveLength(2);
+    expect(body.records[1].place).toBe('中油自助加油');
+    expect(body.turnstileSiteKey).toBe('0x4AAAAAA_PUBLIC_KEY');
+    expect(body.turnstileEnabled).toBe(true);
+    expect(JSON.stringify(body)).not.toContain('SECRET_DO_NOT_EXPOSE');
+  });
+
+  it('falls back to bundled static records when Google Sheet fetch fails', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error('network timeout'));
+    const res = await handleCryptoCardsGet({ env: {}, fetchFn: fetchMock });
+    expect(res.status).toBe(200);
+
+    const body = await res.json();
+    expect(body.source).toBe('fallback');
+    expect(body.records.length).toBeGreaterThanOrEqual(69);
+    expect(body.turnstileSiteKey).toBeNull();
+    expect(body.turnstileEnabled).toBe(false);
+    expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+  });
+});
+
+describe('POST /api/crypto-cards', () => {
+  const validPayload = {
+    issuer: 'Ether.fi',
+    card: 'VISA',
+    method: 'LINE Pay',
+    place: '全家',
+    ok: true,
+    note: '實測成功',
+    turnstileToken: 'valid-turnstile-token',
+    website: '',
+  };
+
+  it('fails closed with 503 when TURNSTILE_SECRET_KEY is not configured', async () => {
+    const fetchMock = vi.fn();
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env: {}, fetchFn: fetchMock });
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.ok).toBe(false);
+    expect(body.code).toBe('TURNSTILE_NOT_CONFIGURED');
+    expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 on invalid payload or honeypot', async () => {
+    const fetchMock = vi.fn();
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+
+    const badReq = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...validPayload, place: '' }),
+    });
+    const badRes = await handleCryptoCardsPost({ request: badReq, env, fetchFn: fetchMock });
+    expect(badRes.status).toBe(400);
+
+    const botReq = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...validPayload, website: 'http://spam.bot' }),
+    });
+    const botRes = await handleCryptoCardsPost({ request: botReq, env, fetchFn: fetchMock });
+    expect(botRes.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('returns 403 when Turnstile verification fails', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify({ success: false, 'error-codes': ['invalid-input-response'] }), { status: 200 }),
+    );
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.code).toBe('TURNSTILE_FAILED');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('verifies Turnstile, submits exact entry.* payload to Google Form, and returns 201 with normalized record', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('OK', { status: 200 }));
+
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '1.2.3.4' },
+      body: JSON.stringify({ ...validPayload, place: ' 中油（自助加油 ' }),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.ok).toBe(true);
+    expect(body.record.place).toBe('中油自助加油');
+    expect(body.record.method).toBe('LINE Pay');
+    expect(body.record.issuer).toBe('Ether.fi');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [formUrl, formInit] = fetchMock.mock.calls[1];
+    expect(String(formUrl)).toContain('/formResponse');
+    const submitted = new URLSearchParams(String(formInit.body));
+    expect(submitted.get(GOOGLE_FORM_ENTRIES.issuer)).toBe('Ether.fi');
+    expect(submitted.get(GOOGLE_FORM_ENTRIES.method)).toBe('Linepay');
+    expect(submitted.get(GOOGLE_FORM_ENTRIES.place)).toBe('中油自助加油');
+    expect(submitted.get(GOOGLE_FORM_ENTRIES.success)).toBe('是');
+  });
+
+  it('returns 502 if Google Form upstream rejects the submission', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('Bad Request', { status: 400 }));
+
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(502);
+    const body = await res.json();
+    expect(body.code).toBe('UPSTREAM_FAILED');
+  });
+});

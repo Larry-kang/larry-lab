@@ -1,0 +1,692 @@
+[
+  {
+    "id": 1,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "線上刷卡",
+    "place": "台鐵線上購票",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 2,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "7-11",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 3,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "全家",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 4,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "實體刷卡",
+    "place": "PCHOME",
+    "note": "3000元以上要用填卡號的方式",
+    "ok": true
+  },
+  {
+    "id": 5,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "PCHOME",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 6,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "麥當勞自動點餐機",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 7,
+    "date": "2025-10-14",
+    "issuer": "Bybit",
+    "card": "MASTER",
+    "method": "線上刷卡",
+    "place": "Net官網買衣服",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 8,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "你訂線上點餐",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 9,
+    "date": "2025-10-14",
+    "issuer": "Crypto.com",
+    "card": "VISA",
+    "method": "線上刷卡",
+    "place": "蝦皮",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 10,
+    "date": "2025-10-14",
+    "issuer": "Bybit",
+    "card": "MASTER",
+    "method": "LINE Pay",
+    "place": "Uber Eats",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 11,
+    "date": "2025-10-14",
+    "issuer": "Bybit",
+    "card": "MASTER",
+    "method": "LINE Pay",
+    "place": "UBER",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 12,
+    "date": "2025-10-14",
+    "issuer": "Bybit",
+    "card": "MASTER",
+    "method": "LINE Pay",
+    "place": "foodpanda",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 13,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "MOMO",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 14,
+    "date": "2025-10-14",
+    "issuer": "RedotPay",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "7-11",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 15,
+    "date": "2025-10-14",
+    "issuer": "Crypto.com",
+    "card": "VISA",
+    "method": "實體刷卡",
+    "place": "SKM草衙道",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 16,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "烏弄",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 17,
+    "date": "2025-10-14",
+    "issuer": "Pionex Card",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "美廉社",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 18,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "美之城",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 19,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "線上刷卡",
+    "place": "Crypto.com 卡片儲值",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 20,
+    "date": "2025-10-14",
+    "issuer": "Bybit",
+    "card": "MASTER",
+    "method": "Google Pay",
+    "place": "麥當勞",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 21,
+    "date": "2025-10-14",
+    "issuer": "Bybit",
+    "card": "MASTER",
+    "method": "LINE Pay",
+    "place": "漢堡王官網點餐",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 22,
+    "date": "2025-10-14",
+    "issuer": "Bybit",
+    "card": "MASTER",
+    "method": "LINE Pay",
+    "place": "屈臣氏",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 23,
+    "date": "2025-10-14",
+    "issuer": "Bybit",
+    "card": "MASTER",
+    "method": "LINE Pay",
+    "place": "壽司郎",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 24,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "淘寶",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 25,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "中油",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 26,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "美廉社",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 27,
+    "date": "2025-10-14",
+    "issuer": "Bybit",
+    "card": "MASTER",
+    "method": "LINE Pay",
+    "place": "Subway",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 28,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "Subway",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 29,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "巴特里",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 30,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "萬波",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 31,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "清心福全",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 32,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "高雄捷運",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 33,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "麥當勞",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 34,
+    "date": "2025-10-14",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "星巴克",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 35,
+    "date": "2025-10-15",
+    "issuer": "Pionex Card",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "爭鮮",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 36,
+    "date": "2025-10-15",
+    "issuer": "Pionex Card",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "IKEA",
+    "note": "他的餐廳也能用",
+    "ok": true
+  },
+  {
+    "id": 37,
+    "date": "2025-10-15",
+    "issuer": "Crypto.com",
+    "card": "VISA",
+    "method": "實體刷卡",
+    "place": "Crypto.com 卡片儲值",
+    "note": "台新ATM要手續費 第一銀行不用",
+    "ok": true
+  },
+  {
+    "id": 38,
+    "date": "2025-10-16",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "線上刷卡",
+    "place": "台水官網繳費",
+    "note": "",
+    "ok": false
+  },
+  {
+    "id": 39,
+    "date": "2025-10-16",
+    "issuer": "Crypto.com",
+    "card": "VISA",
+    "method": "線上刷卡",
+    "place": "台水官網繳費",
+    "note": "",
+    "ok": false
+  },
+  {
+    "id": 40,
+    "date": "2025-10-17",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "線上刷卡",
+    "place": "富邦產險",
+    "note": "",
+    "ok": false
+  },
+  {
+    "id": 41,
+    "date": "2025-10-17",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "呷尚寶",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 42,
+    "date": "2025-10-17",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "三商巧福",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 43,
+    "date": "2025-10-18",
+    "issuer": "Pionex Card",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "台亞加油站",
+    "note": "會顯示餘額不足（裡面有放u也一樣）",
+    "ok": false
+  },
+  {
+    "id": 44,
+    "date": "2025-10-18",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "中油自助加油",
+    "note": "被圈175u 待請款後才會顯示真實加油金額",
+    "ok": true
+  },
+  {
+    "id": 45,
+    "date": "2025-10-19",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "線上刷卡",
+    "place": "iHerb",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 46,
+    "date": "2025-10-22",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "恩主公",
+    "note": "",
+    "ok": false
+  },
+  {
+    "id": 47,
+    "date": "2025-10-22",
+    "issuer": "Pionex Card",
+    "card": "MASTER",
+    "method": "Apple Pay",
+    "place": "恩主公",
+    "note": "",
+    "ok": false
+  },
+  {
+    "id": 48,
+    "date": "2025-10-22",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "恩主公裡面賣麵包的",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 49,
+    "date": "2025-10-22",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "高鐵售票機",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 50,
+    "date": "2025-10-22",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "高鐵臨櫃",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 51,
+    "date": "2025-10-22",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "頂呱呱",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 52,
+    "date": "2025-10-22",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "utag線上停車繳費",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 53,
+    "date": "2025-10-27",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "BOOKING 網頁版",
+    "note": "輸入卡號失敗，改google pay成功",
+    "ok": true
+  },
+  {
+    "id": 54,
+    "date": "2025-10-27",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "享鴨",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 55,
+    "date": "2025-10-27",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "胡麻筒子",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 56,
+    "date": "2025-10-27",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "頂呱呱",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 57,
+    "date": "2025-11-02",
+    "issuer": "Pionex Card",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "7-11",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 58,
+    "date": "2025-11-06",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "Google Store",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 59,
+    "date": "2025-11-11",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "酷澎",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 60,
+    "date": "2025-11-11",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "中油自助加油",
+    "note": "顯示被拒絕",
+    "ok": false
+  },
+  {
+    "id": 61,
+    "date": "2025-11-12",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "線上刷卡",
+    "place": "OnlyFans",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 62,
+    "date": "2025-11-13",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Apple Pay",
+    "place": "樂桃航空",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 63,
+    "date": "2025-11-13",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "晨間廚房",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 64,
+    "date": "2025-11-26",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "LINE Pay",
+    "place": "彰濱秀傳",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 65,
+    "date": "2025-12-20",
+    "issuer": "Bybit",
+    "card": "MASTER",
+    "method": "線上刷卡",
+    "place": "ChatGPT",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 66,
+    "date": "2026-03-15",
+    "issuer": "Crypto.com",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "7-11",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 67,
+    "date": "2026-03-19",
+    "issuer": "Crypto.com",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "康是美",
+    "note": "",
+    "ok": true
+  },
+  {
+    "id": 68,
+    "date": "2026-05-27",
+    "issuer": "Ether.fi",
+    "card": "VISA",
+    "method": "Google Pay",
+    "place": "家樂福",
+    "note": "以後要改名了",
+    "ok": true
+  },
+  {
+    "id": 69,
+    "date": "2026-11-28",
+    "issuer": "Pionex Card",
+    "card": "VISA",
+    "method": "實體刷卡",
+    "place": "國內、外",
+    "note": "黑卡交易、暢通無阻",
+    "ok": true
+  }
+]
