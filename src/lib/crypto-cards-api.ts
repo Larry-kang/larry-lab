@@ -101,13 +101,7 @@ export async function handleCryptoCardsGet(opts: {
 
 const GAS_UPSTREAM_FAILED_MESSAGE = '寫入回報資料時發生錯誤，請稍後再試或改用原表單回報。';
 
-// TEMPORARY diagnostic header (non-sensitive; remove before merge).
-function gasUpstreamFailed(diag: {
-  stage: string;
-  status: number | null;
-  locationHost: string | null;
-  hasSecret: boolean;
-}): Response {
+function gasUpstreamFailed(): Response {
   return new Response(
     JSON.stringify({
       ok: false,
@@ -115,24 +109,8 @@ function gasUpstreamFailed(diag: {
       error: GAS_UPSTREAM_FAILED_MESSAGE,
       formUrl: GOOGLE_FORM_VIEW_URL,
     }),
-    {
-      status: 503,
-      headers: {
-        ...JSON_HEADERS,
-        'Cache-Control': 'no-store',
-        'X-Upstream-Diag': `${diag.stage}:${diag.status ?? 'none'}:${diag.locationHost ?? 'none'}:${diag.hasSecret ? '1' : '0'}`,
-      },
-    },
+    { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
   );
-}
-
-// TEMPORARY diagnostic header for the Google Forms fallback path (remove before merge).
-function formsDiagHeaders(stage: string, status: number | null): Record<string, string> {
-  return {
-    ...JSON_HEADERS,
-    'Cache-Control': 'no-store',
-    'X-Upstream-Diag': `forms-${stage}:${status ?? 'none'}:none:0`,
-  };
 }
 
 const GAS_REDIRECT_STATUSES = new Set([301, 302, 303]);
@@ -165,9 +143,11 @@ async function submitToGas(opts: {
   fetchFn: typeof fetch;
   valid: ValidSubmission;
 }): Promise<Response> {
-  const gasUrl = (opts.env.CRYPTO_CARDS_GAS_URL || '').trim();
-  const gasSecret = opts.env.CRYPTO_CARDS_GAS_SECRET || '';
-  const valid = opts.valid;
+  // Call unbound: Workers native fetch throws "Illegal invocation" if `this` is not globalThis.
+  const { env, fetchFn, valid } = opts;
+  const gasUrl = (env.CRYPTO_CARDS_GAS_URL || '').trim();
+  const gasSecret = env.CRYPTO_CARDS_GAS_SECRET || '';
+
 
   const gasBody = {
     secret: gasSecret,
@@ -188,16 +168,11 @@ async function submitToGas(opts: {
       contentType: res ? res.headers.get('content-type') : null,
       hasSecret: Boolean(gasSecret),
     });
-    return gasUpstreamFailed({
-      stage,
-      status: res ? res.status : null,
-      locationHost,
-      hasSecret: Boolean(gasSecret),
-    });
+    return gasUpstreamFailed();
   };
 
   try {
-    const postRes = await opts.fetchFn(gasUrl, {
+    const postRes = await fetchFn(gasUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
@@ -216,7 +191,7 @@ async function submitToGas(opts: {
         return fail('redirect_location', postRes, gasRedirectHost(location));
       }
       // Apps Script returns the result at the echo URL; fetch it with GET.
-      finalRes = await opts.fetchFn(redirectUrl.toString(), {
+      finalRes = await fetchFn(redirectUrl.toString(), {
         method: 'GET',
         headers: { Accept: 'application/json' },
         redirect: 'follow',
@@ -250,11 +225,13 @@ async function submitToGoogleForm(opts: {
   fetchFn: typeof fetch;
   valid: ValidSubmission;
 }): Promise<Response> {
-  const formUrl = (opts.env.CRYPTO_CARDS_FORM_URL || GOOGLE_FORM_RESPONSE_URL).trim();
-  const formBody = buildGoogleFormBody(opts.valid);
+  // Call unbound: Workers native fetch throws "Illegal invocation" if `this` is not globalThis.
+  const { env, fetchFn, valid } = opts;
+  const formUrl = (env.CRYPTO_CARDS_FORM_URL || GOOGLE_FORM_RESPONSE_URL).trim();
+  const formBody = buildGoogleFormBody(valid);
 
   try {
-    const formRes = await opts.fetchFn(formUrl, {
+    const formRes = await fetchFn(formUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -273,7 +250,7 @@ async function submitToGoogleForm(opts: {
           error: '寫入 Google 表單時發生錯誤，請稍後再試或改用原表單回報。',
           formUrl: GOOGLE_FORM_VIEW_URL,
         }),
-        { status: 503, headers: formsDiagHeaders('status', formRes.status) },
+        { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
       );
     }
 
@@ -290,7 +267,7 @@ async function submitToGoogleForm(opts: {
           error: 'Google 表單未確認收到回覆，請稍後再試或改用原表單回報。',
           formUrl: GOOGLE_FORM_VIEW_URL,
         }),
-        { status: 503, headers: formsDiagHeaders('confirmation', formRes.status) },
+        { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
       );
     }
   } catch {
@@ -301,7 +278,7 @@ async function submitToGoogleForm(opts: {
         error: '連線至 Google 表單失敗，請稍後再試或改用原表單回報。',
         formUrl: GOOGLE_FORM_VIEW_URL,
       }),
-      { status: 503, headers: formsDiagHeaders('network', null) },
+      { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
     );
   }
 

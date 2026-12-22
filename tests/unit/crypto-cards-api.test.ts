@@ -435,39 +435,97 @@ describe('POST /api/crypto-cards', () => {
 
   // --- Google Forms path (no GAS URL) tests with updated confirmation logic ---
 
-  it('TEMP diag: GAS 503 carries non-sensitive X-Upstream-Diag header without the secret', async () => {
+  // Simulates Cloudflare Workers' native fetch, which throws when called with a non-global `this`.
+  function makeStrictFetch(responses: Array<Response | Error>) {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    async function strictFetch(this: unknown, input: RequestInfo | URL, init?: RequestInit) {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError('Illegal invocation');
+      }
+      calls.push({ url: String(input), init });
+      const next = responses.shift();
+      if (!next) throw new Error('unexpected fetch call');
+      if (next instanceof Error) throw next;
+      return next;
+    }
+    return { strictFetch: strictFetch as unknown as typeof fetch, calls };
+  }
+
+  it('Workers strict fetch: GAS POST 302 -> GET echo -> { ok: true } returns 201', async () => {
     const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
-      .mockResolvedValueOnce(
-        new Response(null, {
-          status: 302,
-          headers: { Location: 'https://evil.example/steal?token=leak-me' },
-        }),
-      );
+    const { strictFetch, calls } = makeStrictFetch([
+      new Response(JSON.stringify({ success: true }), { status: 200 }),
+      new Response(null, {
+        status: 302,
+        headers: { Location: 'https://script.googleusercontent.com/macros/echo?user_content_key=abc' },
+      }),
+      new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    ]);
     const env: CryptoCardsApiEnv = {
       TURNSTILE_SECRET_KEY: 'secret-key',
       CRYPTO_CARDS_GAS_URL: gasUrl,
-      CRYPTO_CARDS_GAS_SECRET: 'super-secret-gas-value',
+      CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
     };
-    const res = await handleCryptoCardsPost({ request: gasPostRequest(), env, fetchFn: fetchMock });
-    expect(res.status).toBe(503);
-    const diag = res.headers.get('x-upstream-diag');
-    expect(diag).toBe('redirect_location:302:evil.example:1');
-    expect(diag).not.toContain('super-secret-gas-value');
-    expect(diag).not.toContain('leak-me');
+    const res = await handleCryptoCardsPost({ request: gasPostRequest(), env, fetchFn: strictFetch });
+    expect(res.status).toBe(201);
+    expect(calls).toHaveLength(3);
+    expect(calls[2].init?.method ?? 'GET').toBe('GET');
   });
 
-  it('TEMP diag: Google Forms fallback 503 carries forms-* X-Upstream-Diag header', async () => {
-    const fetchMock = vi
+  it('Workers strict fetch: GAS direct 200 { ok: true } returns 201', async () => {
+    const { strictFetch, calls } = makeStrictFetch([
+      new Response(JSON.stringify({ success: true }), { status: 200 }),
+      new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    ]);
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: 'https://script.google.com/macros/s/AKfycbx_test/exec',
+      CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
+    };
+    const res = await handleCryptoCardsPost({ request: gasPostRequest(), env, fetchFn: strictFetch });
+    expect(res.status).toBe(201);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('Workers strict fetch: Google Forms fallback confirmed 200 returns 201', async () => {
+    const { strictFetch, calls } = makeStrictFetch([
+      new Response(JSON.stringify({ success: true }), { status: 200 }),
+      new Response('<div class="freebirdFormviewerViewResponseConfirmationMessage">ok</div>', { status: 200 }),
+    ]);
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const res = await handleCryptoCardsPost({ request: gasPostRequest(), env, fetchFn: strictFetch });
+    expect(res.status).toBe(201);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('503 upstream failures no longer carry the temporary X-Upstream-Diag header', async () => {
+    const gasMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { Location: 'https://evil.example/steal' } }));
+    const gasRes = await handleCryptoCardsPost({
+      request: gasPostRequest(),
+      env: {
+        TURNSTILE_SECRET_KEY: 'secret-key',
+        CRYPTO_CARDS_GAS_URL: 'https://script.google.com/macros/s/AKfycbx_test/exec',
+        CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
+      },
+      fetchFn: gasMock,
+    });
+    expect(gasRes.status).toBe(503);
+    expect(gasRes.headers.get('x-upstream-diag')).toBeNull();
+
+    const formsMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
       .mockResolvedValueOnce(new Response(null, { status: 302, headers: { Location: 'https://www.google.com/sorry/' } }));
-    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
-    const res = await handleCryptoCardsPost({ request: gasPostRequest(), env, fetchFn: fetchMock });
-    expect(res.status).toBe(503);
-    expect(res.headers.get('x-upstream-diag')).toBe('forms-status:302:none:0');
+    const formsRes = await handleCryptoCardsPost({
+      request: gasPostRequest(),
+      env: { TURNSTILE_SECRET_KEY: 'secret-key' },
+      fetchFn: formsMock,
+    });
+    expect(formsRes.status).toBe(503);
+    expect(formsRes.headers.get('x-upstream-diag')).toBeNull();
   });
 
   it('returns 503 (not 502) when Google Form returns 302 redirect', async () => {
