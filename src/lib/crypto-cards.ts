@@ -416,14 +416,26 @@ export function validateSubmission(input: unknown): ValidationResult {
   };
 }
 
+/**
+ * Neutralize spreadsheet formula injection: prefix a single quote when the value
+ * starts with a formula trigger (= + - @) or a leading tab/CR, including after leading spaces.
+ */
+export function sanitizeSpreadsheetCell(value: string): string {
+  if (value.length === 0) return '';
+  if (/^[\t\r=+\-@]/.test(value) || /^[=+\-@]/.test(value.trimStart())) {
+    return `'${value}`;
+  }
+  return value;
+}
+
 export function buildGoogleFormBody(valid: ValidSubmission): URLSearchParams {
   const params = new URLSearchParams();
   params.set(GOOGLE_FORM_ENTRIES.issuer, valid.issuer);
   params.set(GOOGLE_FORM_ENTRIES.card, valid.card);
   params.set(GOOGLE_FORM_ENTRIES.method, toGoogleFormMethod(valid.method));
-  params.set(GOOGLE_FORM_ENTRIES.place, valid.place);
+  params.set(GOOGLE_FORM_ENTRIES.place, sanitizeSpreadsheetCell(valid.place));
   params.set(GOOGLE_FORM_ENTRIES.success, valid.ok ? '是' : '否');
-  params.set(GOOGLE_FORM_ENTRIES.note, valid.note);
+  params.set(GOOGLE_FORM_ENTRIES.note, sanitizeSpreadsheetCell(valid.note));
   params.set('fvv', '1');
   params.set('pageHistory', '0');
   return params;

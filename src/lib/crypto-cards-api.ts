@@ -7,6 +7,7 @@ import {
   buildGoogleFormBody,
   buildSheetCsvUrl,
   parseSheetCsvToRecords,
+  sanitizeSpreadsheetCell,
   toGoogleFormMethod,
   validateSubmission,
   type CryptoCardRecord,
@@ -154,8 +155,8 @@ async function submitToGas(opts: {
     issuer: valid.issuer,
     card: valid.card,
     method: toGoogleFormMethod(valid.method),
-    place: valid.place,
-    note: valid.note,
+    place: sanitizeSpreadsheetCell(valid.place),
+    note: sanitizeSpreadsheetCell(valid.note),
     ok: valid.ok,
   };
 

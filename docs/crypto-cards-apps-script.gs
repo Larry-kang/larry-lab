@@ -33,6 +33,24 @@
  * 失敗：{ "ok": false }
  */
 
+/**
+ * 正規化並防止試算表公式注入：
+ * - 轉成字串並 trim，再截斷到 maxLen。
+ * - 若開頭為 tab/CR 或 = + - @（含前導空白後），前面加上單引號 '，讓試算表視為純文字。
+ *   後端若已加上 '，' 不符合條件，不會重複加上第二個 '。
+ */
+function sanitizeCell(value, maxLen) {
+  var text = typeof value === 'string' ? value : String(value == null ? '' : value);
+  var trimmed = text.trim();
+  if (maxLen && trimmed.length > maxLen) {
+    trimmed = trimmed.slice(0, maxLen);
+  }
+  if (/^[\t\r=+\-@]/.test(trimmed) || /^[=+\-@]/.test(trimmed.trimStart())) {
+    return "'" + trimmed;
+  }
+  return trimmed;
+}
+
 function doPost(e) {
   try {
     // 解析請求內容
@@ -64,16 +82,30 @@ function doPost(e) {
       return jsonResponse({ ok: false });
     }
 
+    // 必填欄位檢查（在加單引號之前以 trim 後的原值判斷）
+    const issuerRaw = (typeof payload.issuer === 'string' ? payload.issuer : String(payload.issuer == null ? '' : payload.issuer)).trim();
+    const placeRaw = (typeof payload.place === 'string' ? payload.place : String(payload.place == null ? '' : payload.place)).trim();
+    if (!issuerRaw || !placeRaw) {
+      return jsonResponse({ ok: false, error: 'missing required fields' });
+    }
+
+    // 正規化欄位並防止公式注入（長度上限：issuer/card/method 50、place 80、note 300）
+    const issuer = sanitizeCell(payload.issuer, 50);
+    const card = sanitizeCell(payload.card, 50);
+    const method = sanitizeCell(payload.method, 50);
+    const place = sanitizeCell(payload.place, 80);
+    const note = sanitizeCell(payload.note, 300);
+
     // 依 parseSheetCsvToRecords 的欄位順序寫入：
     // cols[0] = 時間戳記, cols[1] = 發行, cols[2] = 卡片種類,
     // cols[3] = 使用情境, cols[4] = 使用地點, cols[5] = 補充, cols[6] = 是否交易成功
     const row = [
       new Date(),                    // 時間戳記
-      payload.issuer ?? '',          // 發行
-      payload.card ?? '',            // 卡片種類
-      payload.method ?? '',          // 使用情境（已為 Google Form 選項值，如 "Linepay"）
-      payload.place ?? '',           // 使用地點
-      payload.note ?? '',            // 補充
+      issuer,                        // 發行
+      card,                          // 卡片種類
+      method,                        // 使用情境（已為 Google Form 選項值，如 "Linepay"）
+      place,                         // 使用地點
+      note,                          // 補充
       payload.ok === true ? '是' : '否'  // 是否交易成功
     ];
 
