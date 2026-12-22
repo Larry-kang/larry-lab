@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('/crypto-cards/ 幣圈信用卡台灣可使用地點', () => {
+test.describe('/crypto-cards/ 加密貨幣信用卡台灣可使用地點', () => {
   test('桌面版載入、篩選、置中彈窗互動（Esc 與點遮罩關閉）與即時回報更新／失敗回滾', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
@@ -8,7 +8,7 @@ test.describe('/crypto-cards/ 幣圈信用卡台灣可使用地點', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/crypto-cards/');
 
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('幣圈信用卡台灣可使用地點');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('加密貨幣信用卡台灣可使用地點');
     await expect(page.locator('[data-cc-stat="total"]')).toHaveText('69');
     await expect(page.locator('[data-cc-stat="places"]')).toHaveText('57');
     await expect(page.locator('[data-cc-stat="rate"]')).toContainText('89.9%');

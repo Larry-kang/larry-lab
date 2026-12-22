@@ -94,7 +94,7 @@ npx impeccable detect https://lab.larrykang.com/tools/mortgage/
 
 ---
 
-## 幣圈信用卡台灣可使用地點（`/crypto-cards/`）與 Cloudflare Pages 環境變數
+## 加密貨幣信用卡台灣可使用地點（`/crypto-cards/`）與 Cloudflare Pages 環境變數
 
 `/crypto-cards/` 透過 Cloudflare Pages Function（`functions/api/crypto-cards.ts`，路由 `/api/crypto-cards`）讀取公開 Google Sheet 並提供表單回報。
 

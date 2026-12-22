@@ -4,7 +4,7 @@ import {
   handleCryptoCardsPost,
   type CryptoCardsApiEnv,
 } from '../../src/lib/crypto-cards-api';
-import { GOOGLE_FORM_ENTRIES, GOOGLE_FORM_VIEW_URL } from '../../src/lib/crypto-cards';
+import { GOOGLE_FORM_ENTRIES, GOOGLE_FORM_VIEW_URL, toGoogleFormMethod } from '../../src/lib/crypto-cards';
 
 const SAMPLE_CSV = [
   '"時間戳記","發行","卡片種類","使用情境","使用地點","補充","是否交易成功"',
@@ -156,7 +156,181 @@ describe('POST /api/crypto-cards', () => {
     );
   });
 
-  it('returns 502 when Google Form returns 302 redirect', async () => {
+  // --- GAS Web App path tests ---
+
+  it('when CRYPTO_CARDS_GAS_URL is set, POSTs JSON to GAS URL with correct headers and body, returns 201 on { ok: true }', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 })) // Turnstile verify
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } })); // GAS response
+
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: gasUrl,
+      CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
+    };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.ok).toBe(true);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [gasCallUrl, gasInit] = fetchMock.mock.calls[1];
+    expect(String(gasCallUrl)).toBe(gasUrl);
+    expect(gasInit.method).toBe('POST');
+    expect(gasInit.headers).toEqual(
+      expect.objectContaining({
+        'Content-Type': 'application/json',
+      })
+    );
+    expect(gasInit.redirect).toBe('follow');
+    const gasBody = JSON.parse(String(gasInit.body));
+    expect(gasBody.secret).toBe('gas-shared-secret');
+    expect(gasBody.issuer).toBe('Ether.fi');
+    expect(gasBody.card).toBe('VISA');
+    expect(gasBody.method).toBe(toGoogleFormMethod('LINE Pay'));
+    expect(gasBody.place).toBe('全家');
+    expect(gasBody.note).toBe('實測成功');
+    expect(gasBody.ok).toBe(true);
+  });
+
+  it('when CRYPTO_CARDS_GAS_URL is set but secret is not set, sends empty string secret', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: gasUrl,
+      // CRYPTO_CARDS_GAS_SECRET not set
+    };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(201);
+
+    const [, gasInit] = fetchMock.mock.calls[1];
+    const gasBody = JSON.parse(String(gasInit.body));
+    expect(gasBody.secret).toBe('');
+  });
+
+  it('when CRYPTO_CARDS_GAS_URL is set and GAS returns HTTP error, returns 503 UPSTREAM_FAILED with formUrl', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('Internal Server Error', { status: 500 }));
+
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: gasUrl,
+      CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
+    };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.ok).toBe(false);
+    expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+  });
+
+  it('when CRYPTO_CARDS_GAS_URL is set and GAS returns invalid JSON, returns 503 UPSTREAM_FAILED', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('not json', { status: 200 }));
+
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: gasUrl,
+      CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
+    };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+  });
+
+  it('when CRYPTO_CARDS_GAS_URL is set and GAS returns { ok: false }, returns 503 UPSTREAM_FAILED', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, error: 'bad secret' }), { status: 200 }));
+
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: gasUrl,
+      CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
+    };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+  });
+
+  it('when CRYPTO_CARDS_GAS_URL is set and network error on GAS call, returns 503 UPSTREAM_FAILED', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockRejectedValueOnce(new Error('network error'));
+
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: gasUrl,
+      CRYPTO_CARDS_GAS_SECRET: 'gas-shared-secret',
+    };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+  });
+
+  // --- Google Forms path (no GAS URL) tests with updated confirmation logic ---
+
+  it('returns 503 (not 502) when Google Form returns 302 redirect', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
@@ -170,14 +344,14 @@ describe('POST /api/crypto-cards', () => {
     });
 
     const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(503);
     const body = await res.json();
     expect(body.ok).toBe(false);
     expect(body.code).toBe('UPSTREAM_FAILED');
     expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
   });
 
-  it('returns 502 when Google Form returns 200 but body lacks confirmation markers', async () => {
+  it('returns 503 when Google Form returns 200 but body lacks confirmation markers', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
@@ -191,11 +365,69 @@ describe('POST /api/crypto-cards', () => {
     });
 
     const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(503);
     const body = await res.json();
     expect(body.ok).toBe(false);
     expect(body.code).toBe('UPSTREAM_FAILED');
     expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+  });
+
+  it('returns 503 when Google Form returns 200 with FB_PUBLIC_LOAD_DATA_ and 確認文字 (old form page)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('FB_PUBLIC_LOAD_DATA_ 我們已經收到你回覆的表單', { status: 200 }));
+
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(503);
+    const body = await res.json();
+    expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+  });
+
+  it('returns 201 when Google Form returns 200 with freebirdFormviewerViewResponseConfirmationMessage', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('freebirdFormviewerViewResponseConfirmationMessage', { status: 200 }));
+
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.ok).toBe(true);
+  });
+
+  it('returns 201 when Google Form returns 200 without FB_PUBLIC_LOAD_DATA_ but with 我們已經收到你回覆的表單', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('我們已經收到你回覆的表單', { status: 200 }));
+
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.ok).toBe(true);
   });
 
   it('request to Google Form includes User-Agent and Accept headers', async () => {
@@ -223,7 +455,7 @@ describe('POST /api/crypto-cards', () => {
     );
   });
 
-  it('returns 502 if Google Form upstream rejects the submission', async () => {
+  it('returns 503 if Google Form upstream rejects the submission', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
@@ -237,7 +469,7 @@ describe('POST /api/crypto-cards', () => {
     });
 
     const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(503);
     const body = await res.json();
     expect(body.code).toBe('UPSTREAM_FAILED');
   });
