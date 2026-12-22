@@ -208,7 +208,7 @@ function initCryptoCardsPage(): void {
           <article class="cc-place-card">
             <div class="cc-place-head">
               <div class="cc-place-title-wrap">
-                <h3 class="cc-place-name">${escapeHtml(g.place)}</h3>
+                <div class="cc-place-name">${escapeHtml(g.place)}</div>
                 <span class="cc-place-count">${g.reports.length} 筆回報</span>
               </div>
               ${badge}
