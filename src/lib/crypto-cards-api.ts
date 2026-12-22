@@ -7,8 +7,11 @@ import {
   buildGoogleFormBody,
   buildSheetCsvUrl,
   parseSheetCsvToRecords,
+  sanitizeSpreadsheetCell,
+  toGoogleFormMethod,
   validateSubmission,
   type CryptoCardRecord,
+  type ValidSubmission,
 } from './crypto-cards';
 
 /**
@@ -18,6 +21,8 @@ import {
  * - CRYPTO_CARDS_SHEET_ID (optional): Override Google Sheet ID.
  * - CRYPTO_CARDS_SHEET_TAB (optional): Override Google Sheet tab name.
  * - CRYPTO_CARDS_FORM_URL (optional): Override Google Form formResponse endpoint.
+ * - CRYPTO_CARDS_GAS_URL (optional): Google Apps Script Web App URL for writing submissions.
+ * - CRYPTO_CARDS_GAS_SECRET (optional): Shared secret for GAS Web App authentication.
  */
 export interface CryptoCardsApiEnv {
   TURNSTILE_SITE_KEY?: string;
@@ -26,6 +31,8 @@ export interface CryptoCardsApiEnv {
   CRYPTO_CARDS_SHEET_ID?: string;
   CRYPTO_CARDS_SHEET_TAB?: string;
   CRYPTO_CARDS_FORM_URL?: string;
+  CRYPTO_CARDS_GAS_URL?: string;
+  CRYPTO_CARDS_GAS_SECRET?: string;
 }
 
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
@@ -91,6 +98,192 @@ export async function handleCryptoCardsGet(opts: {
       },
     },
   );
+}
+
+const GAS_UPSTREAM_FAILED_MESSAGE = '寫入回報資料時發生錯誤，請稍後再試或改用原表單回報。';
+
+function gasUpstreamFailed(): Response {
+  return new Response(
+    JSON.stringify({
+      ok: false,
+      code: 'UPSTREAM_FAILED',
+      error: GAS_UPSTREAM_FAILED_MESSAGE,
+      formUrl: GOOGLE_FORM_VIEW_URL,
+    }),
+    { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
+  );
+}
+
+const GAS_REDIRECT_STATUSES = new Set([301, 302, 303]);
+const GAS_ALLOWED_REDIRECT_HOSTS = new Set(['script.google.com', 'script.googleusercontent.com']);
+
+function parseGasRedirectLocation(location: string | null): URL | null {
+  if (!location) return null;
+  try {
+    const url = new URL(location);
+    if (url.protocol === 'https:' && GAS_ALLOWED_REDIRECT_HOSTS.has(url.hostname)) {
+      return url;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function gasRedirectHost(location: string | null): string | null {
+  if (!location) return null;
+  try {
+    return new URL(location).hostname;
+  } catch {
+    return null;
+  }
+}
+
+async function submitToGas(opts: {
+  env: CryptoCardsApiEnv;
+  fetchFn: typeof fetch;
+  valid: ValidSubmission;
+}): Promise<Response> {
+  // Call unbound: Workers native fetch throws "Illegal invocation" if `this` is not globalThis.
+  const { env, fetchFn, valid } = opts;
+  const gasUrl = (env.CRYPTO_CARDS_GAS_URL || '').trim();
+  const gasSecret = env.CRYPTO_CARDS_GAS_SECRET || '';
+
+
+  const gasBody = {
+    secret: gasSecret,
+    issuer: valid.issuer,
+    card: valid.card,
+    method: toGoogleFormMethod(valid.method),
+    place: sanitizeSpreadsheetCell(valid.place),
+    note: sanitizeSpreadsheetCell(valid.note),
+    ok: valid.ok,
+  };
+
+  // Safe diagnostics only: never log gasSecret, payload, or full Location URL/query.
+  const fail = (stage: string, res: Response | null, locationHost: string | null = null): Response => {
+    console.error('[crypto-cards] gas upstream failed', {
+      stage,
+      status: res ? res.status : null,
+      locationHost,
+      contentType: res ? res.headers.get('content-type') : null,
+      hasSecret: Boolean(gasSecret),
+    });
+    return gasUpstreamFailed();
+  };
+
+  try {
+    const postRes = await fetchFn(gasUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        Accept: 'application/json',
+      },
+      redirect: 'manual',
+      body: JSON.stringify(gasBody),
+    });
+
+    let finalRes: Response = postRes;
+
+    if (GAS_REDIRECT_STATUSES.has(postRes.status)) {
+      const location = postRes.headers.get('location');
+      const redirectUrl = parseGasRedirectLocation(location);
+      if (!redirectUrl) {
+        return fail('redirect_location', postRes, gasRedirectHost(location));
+      }
+      // Apps Script returns the result at the echo URL; fetch it with GET.
+      finalRes = await fetchFn(redirectUrl.toString(), {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        redirect: 'follow',
+      });
+    }
+
+    if (!finalRes.ok) {
+      return fail('status', finalRes);
+    }
+
+    let gasJson: unknown;
+    try {
+      gasJson = await finalRes.json();
+    } catch {
+      return fail('json_parse', finalRes);
+    }
+
+    if (gasJson && typeof gasJson === 'object' && 'ok' in gasJson && gasJson.ok === true) {
+      // Success - will be handled by caller
+      return new Response(null, { status: 200, headers: { 'X-GAS-OK': 'true' } });
+    }
+
+    return fail('not_ok', finalRes);
+  } catch {
+    return fail('network', null);
+  }
+}
+
+async function submitToGoogleForm(opts: {
+  env: CryptoCardsApiEnv;
+  fetchFn: typeof fetch;
+  valid: ValidSubmission;
+}): Promise<Response> {
+  // Call unbound: Workers native fetch throws "Illegal invocation" if `this` is not globalThis.
+  const { env, fetchFn, valid } = opts;
+  const formUrl = (env.CRYPTO_CARDS_FORM_URL || GOOGLE_FORM_RESPONSE_URL).trim();
+  const formBody = buildGoogleFormBody(valid);
+
+  try {
+    const formRes = await fetchFn(formUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml',
+      },
+      body: formBody.toString(),
+      redirect: 'manual',
+    });
+
+    if (formRes.status !== 200) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          code: 'UPSTREAM_FAILED',
+          error: '寫入 Google 表單時發生錯誤，請稍後再試或改用原表單回報。',
+          formUrl: GOOGLE_FORM_VIEW_URL,
+        }),
+        { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
+      );
+    }
+
+    const formText = await formRes.text();
+    const hasConfirmation =
+      formText.includes('freebirdFormviewerViewResponseConfirmationMessage') ||
+      (!formText.includes('FB_PUBLIC_LOAD_DATA_') && formText.includes('我們已經收到你回覆的表單'));
+
+    if (!hasConfirmation) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          code: 'UPSTREAM_FAILED',
+          error: 'Google 表單未確認收到回覆，請稍後再試或改用原表單回報。',
+          formUrl: GOOGLE_FORM_VIEW_URL,
+        }),
+        { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
+      );
+    }
+  } catch {
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        code: 'UPSTREAM_FAILED',
+        error: '連線至 Google 表單失敗，請稍後再試或改用原表單回報。',
+        formUrl: GOOGLE_FORM_VIEW_URL,
+      }),
+      { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
+    );
+  }
+
+  return new Response(null, { status: 200, headers: { 'X-GOOGLE-FORM-OK': 'true' } });
 }
 
 export async function handleCryptoCardsPost(opts: {
@@ -183,62 +376,19 @@ export async function handleCryptoCardsPost(opts: {
     );
   }
 
-  // Submit to Google Form formResponse endpoint
-  const formUrl = (opts.env.CRYPTO_CARDS_FORM_URL || GOOGLE_FORM_RESPONSE_URL).trim();
-  const formBody = buildGoogleFormBody(validation.data);
+  // Submit to GAS Web App if configured, otherwise fall back to Google Form
+  const gasUrl = (opts.env.CRYPTO_CARDS_GAS_URL || '').trim();
+  let submitRes: Response;
 
-  try {
-    const formRes = await fetchFn(formUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml',
-      },
-      body: formBody.toString(),
-      redirect: 'manual',
-    });
+  if (gasUrl) {
+    submitRes = await submitToGas({ env: opts.env, fetchFn, valid: validation.data });
+  } else {
+    submitRes = await submitToGoogleForm({ env: opts.env, fetchFn, valid: validation.data });
+  }
 
-    if (formRes.status !== 200) {
-      return new Response(
-        JSON.stringify({
-          ok: false,
-          code: 'UPSTREAM_FAILED',
-          error: '寫入 Google 表單時發生錯誤，請稍後再試或改用原表單回報。',
-          formUrl: GOOGLE_FORM_VIEW_URL,
-        }),
-        { status: 502, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
-      );
-    }
-
-    const formText = await formRes.text();
-    const confirmationMarkers = [
-      '我們已經收到你回覆的表單',
-      'freebirdFormviewerViewResponseConfirmationMessage',
-      'data-response',
-    ];
-    const hasConfirmation = confirmationMarkers.some((m) => formText.includes(m));
-    if (!hasConfirmation) {
-      return new Response(
-        JSON.stringify({
-          ok: false,
-          code: 'UPSTREAM_FAILED',
-          error: 'Google 表單未確認收到回覆，請稍後再試或改用原表單回報。',
-          formUrl: GOOGLE_FORM_VIEW_URL,
-        }),
-        { status: 502, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
-      );
-    }
-  } catch {
-    return new Response(
-      JSON.stringify({
-        ok: false,
-        code: 'UPSTREAM_FAILED',
-        error: '連線至 Google 表單失敗，請稍後再試或改用原表單回報。',
-        formUrl: GOOGLE_FORM_VIEW_URL,
-      }),
-      { status: 502, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
-    );
+  // If submission returned an error response (503), propagate it
+  if (submitRes.status !== 200) {
+    return submitRes;
   }
 
   const created: CryptoCardRecord = {
