@@ -435,6 +435,41 @@ describe('POST /api/crypto-cards', () => {
 
   // --- Google Forms path (no GAS URL) tests with updated confirmation logic ---
 
+  it('TEMP diag: GAS 503 carries non-sensitive X-Upstream-Diag header without the secret', async () => {
+    const gasUrl = 'https://script.google.com/macros/s/AKfycbx_test/exec';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { Location: 'https://evil.example/steal?token=leak-me' },
+        }),
+      );
+    const env: CryptoCardsApiEnv = {
+      TURNSTILE_SECRET_KEY: 'secret-key',
+      CRYPTO_CARDS_GAS_URL: gasUrl,
+      CRYPTO_CARDS_GAS_SECRET: 'super-secret-gas-value',
+    };
+    const res = await handleCryptoCardsPost({ request: gasPostRequest(), env, fetchFn: fetchMock });
+    expect(res.status).toBe(503);
+    const diag = res.headers.get('x-upstream-diag');
+    expect(diag).toBe('redirect_location:302:evil.example:1');
+    expect(diag).not.toContain('super-secret-gas-value');
+    expect(diag).not.toContain('leak-me');
+  });
+
+  it('TEMP diag: Google Forms fallback 503 carries forms-* X-Upstream-Diag header', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 302, headers: { Location: 'https://www.google.com/sorry/' } }));
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const res = await handleCryptoCardsPost({ request: gasPostRequest(), env, fetchFn: fetchMock });
+    expect(res.status).toBe(503);
+    expect(res.headers.get('x-upstream-diag')).toBe('forms-status:302:none:0');
+  });
+
   it('returns 503 (not 502) when Google Form returns 302 redirect', async () => {
     const fetchMock = vi
       .fn()

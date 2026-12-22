@@ -101,7 +101,13 @@ export async function handleCryptoCardsGet(opts: {
 
 const GAS_UPSTREAM_FAILED_MESSAGE = '寫入回報資料時發生錯誤，請稍後再試或改用原表單回報。';
 
-function gasUpstreamFailed(): Response {
+// TEMPORARY diagnostic header (non-sensitive; remove before merge).
+function gasUpstreamFailed(diag: {
+  stage: string;
+  status: number | null;
+  locationHost: string | null;
+  hasSecret: boolean;
+}): Response {
   return new Response(
     JSON.stringify({
       ok: false,
@@ -109,8 +115,24 @@ function gasUpstreamFailed(): Response {
       error: GAS_UPSTREAM_FAILED_MESSAGE,
       formUrl: GOOGLE_FORM_VIEW_URL,
     }),
-    { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
+    {
+      status: 503,
+      headers: {
+        ...JSON_HEADERS,
+        'Cache-Control': 'no-store',
+        'X-Upstream-Diag': `${diag.stage}:${diag.status ?? 'none'}:${diag.locationHost ?? 'none'}:${diag.hasSecret ? '1' : '0'}`,
+      },
+    },
   );
+}
+
+// TEMPORARY diagnostic header for the Google Forms fallback path (remove before merge).
+function formsDiagHeaders(stage: string, status: number | null): Record<string, string> {
+  return {
+    ...JSON_HEADERS,
+    'Cache-Control': 'no-store',
+    'X-Upstream-Diag': `forms-${stage}:${status ?? 'none'}:none:0`,
+  };
 }
 
 const GAS_REDIRECT_STATUSES = new Set([301, 302, 303]);
@@ -166,7 +188,12 @@ async function submitToGas(opts: {
       contentType: res ? res.headers.get('content-type') : null,
       hasSecret: Boolean(gasSecret),
     });
-    return gasUpstreamFailed();
+    return gasUpstreamFailed({
+      stage,
+      status: res ? res.status : null,
+      locationHost,
+      hasSecret: Boolean(gasSecret),
+    });
   };
 
   try {
@@ -246,7 +273,7 @@ async function submitToGoogleForm(opts: {
           error: '寫入 Google 表單時發生錯誤，請稍後再試或改用原表單回報。',
           formUrl: GOOGLE_FORM_VIEW_URL,
         }),
-        { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
+        { status: 503, headers: formsDiagHeaders('status', formRes.status) },
       );
     }
 
@@ -263,7 +290,7 @@ async function submitToGoogleForm(opts: {
           error: 'Google 表單未確認收到回覆，請稍後再試或改用原表單回報。',
           formUrl: GOOGLE_FORM_VIEW_URL,
         }),
-        { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
+        { status: 503, headers: formsDiagHeaders('confirmation', formRes.status) },
       );
     }
   } catch {
@@ -274,7 +301,7 @@ async function submitToGoogleForm(opts: {
         error: '連線至 Google 表單失敗，請稍後再試或改用原表單回報。',
         formUrl: GOOGLE_FORM_VIEW_URL,
       }),
-      { status: 503, headers: { ...JSON_HEADERS, 'Cache-Control': 'no-store' } },
+      { status: 503, headers: formsDiagHeaders('network', null) },
     );
   }
 
