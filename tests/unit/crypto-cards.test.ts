@@ -163,6 +163,9 @@ describe('crypto-cards submission validation & Google Form body builder', () => 
     expect(body.get(GOOGLE_FORM_ENTRIES.place)).toBe('中油自助加油');
     expect(body.get(GOOGLE_FORM_ENTRIES.success)).toBe('是');
     expect(body.get(GOOGLE_FORM_ENTRIES.note)).toBe('實測可用');
+    expect(body.get('fvv')).toBe('1');
+    expect(body.get('pageHistory')).toBe('0');
+    expect([...body.keys()]).toHaveLength(8);
   });
 
   it('rejects invalid issuer, empty place, overly long note, and honeypot trigger', () => {

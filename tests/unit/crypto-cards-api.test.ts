@@ -120,7 +120,7 @@ describe('POST /api/crypto-cards', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
-      .mockResolvedValueOnce(new Response('OK', { status: 200 }));
+      .mockResolvedValueOnce(new Response('我們已經收到你回覆的表單', { status: 200 }));
 
     const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
     const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
@@ -145,6 +145,82 @@ describe('POST /api/crypto-cards', () => {
     expect(submitted.get(GOOGLE_FORM_ENTRIES.method)).toBe('Linepay');
     expect(submitted.get(GOOGLE_FORM_ENTRIES.place)).toBe('中油自助加油');
     expect(submitted.get(GOOGLE_FORM_ENTRIES.success)).toBe('是');
+    expect(submitted.get('fvv')).toBe('1');
+    expect(submitted.get('pageHistory')).toBe('0');
+    expect(formInit.headers).toEqual(
+      expect.objectContaining({
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      })
+    );
+  });
+
+  it('returns 502 when Google Form returns 302 redirect', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('', { status: 302, headers: { Location: 'https://example.com' } }));
+
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(502);
+    const body = await res.json();
+    expect(body.ok).toBe(false);
+    expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+  });
+
+  it('returns 502 when Google Form returns 200 but body lacks confirmation markers', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('OK', { status: 200 }));
+
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    const res = await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(res.status).toBe(502);
+    const body = await res.json();
+    expect(body.ok).toBe(false);
+    expect(body.code).toBe('UPSTREAM_FAILED');
+    expect(body.formUrl).toBe(GOOGLE_FORM_VIEW_URL);
+  });
+
+  it('request to Google Form includes User-Agent and Accept headers', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('freebirdFormviewerViewResponseConfirmationMessage', { status: 200 }));
+
+    const env: CryptoCardsApiEnv = { TURNSTILE_SECRET_KEY: 'secret-key' };
+    const req = new Request('https://lab.larrykang.com/api/crypto-cards', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validPayload),
+    });
+
+    await handleCryptoCardsPost({ request: req, env, fetchFn: fetchMock });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [, formInit] = fetchMock.mock.calls[1];
+    expect(formInit.headers).toEqual(
+      expect.objectContaining({
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      })
+    );
   });
 
   it('returns 502 if Google Form upstream rejects the submission', async () => {
