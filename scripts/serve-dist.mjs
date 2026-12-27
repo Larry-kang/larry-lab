@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const distDir = path.resolve(__dirname, '../dist');
+const distDir = path.resolve(__dirname, '..', process.env.DIST_DIR || 'dist');
 const port = Number(process.env.PORT || 4321);
 
 const mimeTypes = {

@@ -50,3 +50,6 @@ jobs:
 
       - name: E2E Tests
         run: npm run test:e2e
+
+      - name: AI health check E2E (isolated mock build, no real gateway)
+        run: npm run test:e2e:ai-mock

@@ -22,3 +22,19 @@
 /crypto-cards/*
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum https://challenges.cloudflare.com; font-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none';
+
+/tools/mortgage
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum https://challenges.cloudflare.com https://ai.larrykang.com; font-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none';
+
+/tools/mortgage/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum https://challenges.cloudflare.com https://ai.larrykang.com; font-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none';
+
+/tools/stock-pledge
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum https://challenges.cloudflare.com https://ai.larrykang.com; font-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none';
+
+/tools/stock-pledge/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com/cdn-cgi/rum https://challenges.cloudflare.com https://ai.larrykang.com; font-src 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none';

@@ -11,6 +11,7 @@
   ],
   "exclude": [
     "dist",
+    "dist-ai-mock",
     "node_modules"
   ],
   "compilerOptions": {

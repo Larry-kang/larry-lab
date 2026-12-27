@@ -5,7 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 <BaseLayout title="隱私說明與資料安全" description="了解 Larry Lab 的本機計算設計、選用本機儲存原則與檔案處理方式。">
   <h1>隱私說明與資料安全</h1>
   <p class="lead">
-    Larry Lab 的試算工具皆在你的瀏覽器本機執行，不要求註冊登入，也不將試算輸入傳送至後端伺服器。
+    Larry Lab 的試算工具皆在你的瀏覽器本機執行，不要求註冊登入，一般試算不將輸入傳送至後端伺服器；選用的 AI 健檢另有明確同意流程。
   </p>
 
   <section class="panel">
@@ -15,9 +15,17 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         當你在試算工具輸入房價、薪資、資產金額或借款條件時，所有計算皆透過瀏覽器內的 JavaScript 程式即時完成。
       </p>
       <ul>
-        <li><strong>無後端資料庫</strong>：網站未設置接收試算資料的後端 API 或資料庫。</li>
-        <li><strong>無試算參數外傳</strong>：你輸入的金額與假設不會寫入網址查詢參數（Query String），也不會傳送給外部分析服務。</li>
+        <li><strong>無後端資料庫</strong>：一般試算不需要接收試算資料的後端 API 或資料庫。</li>
+        <li><strong>無試算參數外傳</strong>：你輸入的金額與假設不會寫入網址查詢參數（Query String），也不會傳送給外部分析服務；下方明示同意的虛構 AI 健檢除外。</li>
       </ul>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>選用 AI 服務</h2>
+    <div class="prose">
+      <p>若日後開放，房貸與股票質押的 AI 健檢僅供虛構情境。須由使用者逐次確認資料為虛構、同意傳送，並主動點擊後才載入 Cloudflare Turnstile 安全驗證。完成驗證後，系統將明列的必要數值與驗證權杖傳至 ai.larrykang.com 供 AI 服務產生三點風險提醒；不傳送方案名稱、帳號、其他試算欄位或自由文字。</p>
+      <p>請勿將真實個人、家庭、帳戶或財務數值送出。外部服務會收到請求及一般連線資訊；這不是完全離線的功能。不使用、不勾選同意，或修改方案後尚未再次同意，均不會傳送試算數值。一般試算不受影響。</p>
     </div>
   </section>
 

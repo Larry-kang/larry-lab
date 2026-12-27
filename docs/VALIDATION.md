@@ -384,3 +384,26 @@ Running 94 tests using 1 worker
 - 切換控制項：4 種組合（經典／像素 × 淺／深）按鈕文字對比 7.36–13.83:1，皆 ≥44×44px；沒有 JS 時控制項隱藏且為經典；`data-skin` 在 `<body>` 出現前設定；經典不請求任何 woff2、不含字型 preload。
 - 經典與 main 的逐像素比對（桌機 1440、手機 360，淺／深，5 頁）：首頁、教學指南、隱私頁桌機只有標頭區域不同（多了切換控制項）；工具頁多出的高度來自兩種風格共用的無障礙修正（FAQ 摘要 26→44px、`.btn.small`／分頁 ≥44px）；手機標頭多 2px，品牌在 ≤460px 只留 logo 以便切換控制項與外觀選單同列。
 - 未執行（NOT RUN）：實體手機、螢幕閱讀器、Safari／Firefox。
+
+## 2026-12-27｜Issue #50 AI 風險健檢（Phase 3，尚未啟用）
+
+- 基準 main `bddbb6617d4c10f5afbcfc341739f38733130930`；契約基準 Gateway `fb16cf7`；分支 `feat/issue-50-ai-risk-check`。本段隨實作提交，最終提交 SHA 及完整重跑／CI 結果見對應 PR。
+- 房貸、股票質押僅傳送已驗證的必要數值；DTI 取現有最高月付含其他月債務／收入，已達質押警示時剩餘跌幅為 0。房貸無收入、非整年或分段利率、股票質押無借款與超出 API 範圍時，不補猜或四捨五入、不送出資料。核心計算、匯入／匯出、儲存行為均不變。
+- 預設旗標關閉且未點擊不載入 Turnstile／不呼叫 Gateway；僅虛構情境逐次同意，數值可檢視，編輯方案撤銷同意並阻止未送出的請求。三點提示與免責文字皆為純文字。CSP 只在兩個工具放行指定來源。
+- 紅→綠：先寫契約測試，實作前因缺少模組失敗；完成後 14 條新單元測試通過。另新增 11 條 CSP 限定路徑測試。
+- 本機 `npm run check`：0 errors、0 warnings、1 項既有 hint；`npm run lint`：PASS；`npm test`：22 檔、257 項 PASS；`npm run build`：32 頁、SEO／指南產物 PASS。生成 mock 目錄後亦重跑型別／lint／單元檢查通過。
+- `npm run test:e2e:ai-mock`：16 項 PASS（桌機 1280 × 800、手機 390 × 844）。攔截所有 Turnstile 與 Gateway 請求；成功三卡、XSS 字面字串、拒絕同意、遲到 callback 撤銷、HTTP 429／503／403、驗證失敗、缺收入及無水平溢位。虛構 mock 回傳不是正式 AI 輸出驗證。
+- `npm run test:e2e`：首輪 394 PASS、8 既有略過、2 FAIL（隱私頁新增標題的 3 個字不在既有像素標題字型子集）。修正為「選用 AI 服務」後，重建通過、桌機與手機該兩個失敗測試重新執行均 PASS。完整重跑於 PR 驗收追蹤。
+- 首屏量測：同一 5700G Chromium headless、各頁各尺寸五次新瀏覽器 context，封鎖外站請求，量測工具 DOM ready 時間與已載入 JS 解碼大小中位數（`node scripts/measure-ai-first-load.mjs`；非正式網路 SLA）：
+
+| 頁面／寬度 | main ready | 預設關閉 ready | mock 啟用 ready | main JS | 預設關閉 JS | mock 啟用 JS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 房貸 1280 | 479 ms | 438 ms | 403 ms | 69,863 B | 69,919 B | 74,350 B |
+| 房貸 390 | 447 ms | 384 ms | 375 ms | 69,863 B | 69,919 B | 74,350 B |
+| 質押 1280 | 379 ms | 315 ms | 330 ms | 58,875 B | 58,931 B | 63,357 B |
+| 質押 390 | 300 ms | 267 ms | 299 ms | 58,875 B | 58,931 B | 63,357 B |
+
+預設關閉的 JS 請求數與 main 相同（房貸 10、質押 9），各增 56 B，未發現本機首屏時間退步；啟用 mock 多一個約 2 KB 本機數值模組與同意介面，未點擊前仍無外站健檢或驗證請求。AI 模組與 Turnstile 待點擊才載入。
+
+- 虛構情境與 mock 文字之實際截圖：[房貸桌機](../artifacts/screenshots/issue50-ai-mock-mortgage-1280.png)、[股票質押手機](../artifacts/screenshots/issue50-ai-mock-stock-pledge-390.png)。
+- 未執行（NOT RUN）：真實 Turnstile、AI Gateway、極端數值的正式 AI 文案品質、正式 CORS/hostname/限流、正式部署及實體手機。Phase 0 尚未開放；保留前端及後端關閉，不代合併。

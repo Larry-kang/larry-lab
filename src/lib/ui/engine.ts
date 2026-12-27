@@ -68,6 +68,7 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
   let submitted = false;
   const touched = new Set<string>();
   let evals: Evaluation[] = [];
+  let healthCheckAbort: AbortController | undefined;
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let undoState: Values | null = null;
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
@@ -539,6 +540,7 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
   }
 
   function onValue(path: string, value: string, spec: FieldSpec, scenario: Values | null): void {
+    healthCheckAbort?.abort();
     setPath(root, path.split('.'), value);
     touched.add(path);
 
@@ -700,7 +702,67 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     return root;
   }
 
+  function renderHealthCheck(ev: Evaluation): HTMLElement | null {
+    const siteKey = import.meta.env.PUBLIC_LAB_AI_TURNSTILE_SITE_KEY;
+    if (import.meta.env.PUBLIC_LAB_AI_ENABLED !== 'true' || !siteKey || !ev.healthCheck) return null;
+    const availability = ev.healthCheck;
+    const box = h('section', { class: 'ai-health-check panel', 'aria-label': 'AI 風險健檢' },
+      h('h3', {}, 'AI 風險健檢'),
+      h('p', { class: 'hint' }, '僅限虛構試算。本功能會透過安全驗證，將目前方案的必要數值傳給外部 AI 服務；一般試算仍完全在本機。請勿使用真實個人、家庭、帳戶或財務資料。'),
+    );
+    if (!availability.request) {
+      box.append(h('button', { class: 'btn subtle', type: 'button', disabled: true }, 'AI 風險健檢'),
+        h('p', { class: 'hint' }, availability.reason));
+      return box;
+    }
+    const request = availability.request;
+    const consent = h('input', { type: 'checkbox' });
+    const label = h('label', { class: 'ai-health-consent' }, consent, '我確認目前方案是虛構資料，並同意僅傳送以下數值。');
+    const preview = h('details', { class: 'assumption-box' }, h('summary', {}, '查看將傳送的數值'));
+    const metrics = h('dl', { class: 'ai-health-metrics' });
+    const names: Record<string, string> = {
+      loanAmountTwd: '貸款／借款金額（元）', annualRatePct: '名目年利率（%）', termYears: '貸款年限（年）',
+      graceYears: '寬限期（年）', monthlyIncomeTwd: '每月收入（元）', debtToIncomePct: '最高月付含其他月債務／收入（%）',
+      collateralValueTwd: '擔保品市值（元）', maintenanceRatioPct: '目前維持率（%）',
+      marginCallRatioPct: '警示維持率（%）', dropToCallPct: '到警示門檻的剩餘跌幅（%）',
+    };
+    Object.entries(request.metrics).forEach(([key, value]) => {
+      metrics.append(h('dt', {}, names[key] ?? key), h('dd', {}, String(value)));
+    });
+    preview.append(metrics);
+    const button = h('button', { class: 'btn subtle', type: 'button', disabled: true }, 'AI 風險健檢');
+    const status = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });
+    const widget = h('div', { class: 'ai-health-widget' });
+    const output = h('div', { class: 'ai-health-points' });
+    const controller = new AbortController();
+    healthCheckAbort = controller;
+    let busy = false;
+    const sync = () => { button.disabled = !consent.checked || busy || controller.signal.aborted; };
+    consent.addEventListener('change', sync);
+    controller.signal.addEventListener('abort', () => { consent.checked = false; consent.disabled = true; sync(); });
+    button.addEventListener('click', async () => {
+      if (button.disabled || controller.signal.aborted || !consent.checked) return;
+      busy = true;
+      consent.checked = false;
+      consent.disabled = true;
+      sync();
+      output.replaceChildren();
+      status.textContent = '正在準備安全驗證…';
+      try {
+        const { runHealthCheck } = await import('../ai/health-check-browser');
+        if (!controller.signal.aborted) await runHealthCheck(request, siteKey, widget, status, output, controller.signal);
+      } catch {
+        if (!controller.signal.aborted) status.textContent = 'AI 健檢暫時無法使用，本機試算不受影響。';
+      } finally {
+        if (!controller.signal.aborted) { busy = false; consent.disabled = false; sync(); }
+      }
+    });
+    box.append(preview, label, button, widget, status, output);
+    return box;
+  }
+
   function renderResults(): void {
+    healthCheckAbort?.abort();
     const scheduleOpen = resultsEl.querySelector<HTMLDetailsElement>('.schedule-details')?.open ?? false;
     const ev = evals[active];
     const name = String(scenarios()[active].name);
@@ -733,6 +795,8 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
       }
 
       if (ev.cards.length > 0) parts.push(renderCards(ev.cards));
+      const healthCheck = renderHealthCheck(ev);
+      if (healthCheck) parts.push(healthCheck);
 
       ev.charts.forEach((chart, i) => parts.push(renderChart(chart, `chart-${i}`)));
 

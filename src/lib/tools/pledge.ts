@@ -1,3 +1,4 @@
+import { pledgeHealthCheck } from '../ai/metrics';
 import { calculatePledge, type PledgeInput } from '../calculators/pledge';
 import { cents } from '../csv';
 import { formatPercent, formatTwd } from '../format';
@@ -79,6 +80,7 @@ export const pledgeTool: ToolDef = {
     if (Object.keys(errors).length > 0) return invalid(errors);
 
     const ev = newEvaluation();
+    if (import.meta.env.PUBLIC_LAB_AI_ENABLED === 'true') ev.healthCheck = pledgeHealthCheck(input, result);
     const hasDebt = result.status !== 'no-debt';
     if (!hasDebt) {
       ev.notices.push({ tone: 'good', text: '借款為 0：目前無負債、無追繳狀態；維持率與跌幅門檻不適用（N/A），利息為 0。' });

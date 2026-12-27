@@ -124,3 +124,23 @@ describe('public/_headers：Cloudflare Pages CSP 合併', () => {
     });
   }
 });
+
+describe('AI 健檢 CSP 僅放行兩個試算頁', () => {
+  for (const path of ['/tools/mortgage', '/tools/mortgage/', '/tools/mortgage/index.html',
+    '/tools/stock-pledge', '/tools/stock-pledge/', '/tools/stock-pledge/index.html']) {
+    it(path, () => {
+      const csp = resolveHeaders(path).get('content-security-policy') ?? [];
+      expect(csp).toHaveLength(1);
+      const d = directives(csp[0]);
+      expect(d['script-src']).toContain(TURNSTILE);
+      expect(d['frame-src']).toEqual([TURNSTILE]);
+      expect(d['connect-src']).toContain('https://ai.larrykang.com');
+      expect(d['frame-ancestors']).toEqual(["'none'"]);
+    });
+  }
+  for (const path of ['/', '/privacy/', '/tools/retirement/', '/tools/personal-loan/', '/crypto-cards/']) {
+    it(path + ' does not allow gateway', () => {
+      expect(resolveHeaders(path).get('content-security-policy')?.join(' ')).not.toContain('https://ai.larrykang.com');
+    });
+  }
+});

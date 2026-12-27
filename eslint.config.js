@@ -7,6 +7,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist/',
+      'dist-ai-mock/',
       '.astro/',
       'node_modules/',
       'playwright-report/',

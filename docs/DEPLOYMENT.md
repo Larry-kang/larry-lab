@@ -67,3 +67,11 @@ Pages Git 串接後，正式分支上的 commit 可能觸發網站發布。PR／
 - https://developers.cloudflare.com/pages/configuration/custom-domains/
 
 查核日期：2026-10-14。Astro 現行文件可能優先建議新全端專案使用 Workers；本站已選靜態 Pages，不自行轉換至 Workers 或 SSR。
+
+## AI 風險健檢（Issue #50，尚未開放）
+
+- 預設建置不設定 `PUBLIC_LAB_AI_ENABLED`，或保持 `false`；房貸及股票質押不顯示健檢入口、不載入 Turnstile，也不呼叫 AI Gateway。
+- 本機驗收使用 `npm run test:e2e:ai-mock`，另建 `dist-ai-mock`、以虛構 Site Key 及 Playwright 攔截所有 Turnstile／Gateway 請求；不使用任何真實憑證。一般 `npm run build`／`npm run test:e2e` 維持預設關閉。
+- 等 Larry 核准 Phase 0 正式站部署並核對 Gateway 契約、`ENABLE_LAB`、CORS、Turnstile hostname（僅 lab.larrykang.com）與公開 Site Key 後，才可另行授權於正式 Pages 建置環境設 `PUBLIC_LAB_AI_ENABLED=true` 及 `PUBLIC_LAB_AI_TURNSTILE_SITE_KEY`。後者是可公開的 Site Key，不是 Secret。禁止將 Secret 填入前端環境變數、程式碼或 .env 檔。
+- 正式串接驗收必須使用虛構資料，逐次同意，檢查高月付負擔比例／低維持率／高槓桿提醒、三點繁體中文且無投資買賣推薦、錯誤降級，並確認完整隱私與限流行為。不應用真實財務資料或自動重試。
+- 需要停止時先將 Gateway 的 `ENABLE_LAB=false`；前端另將 `PUBLIC_LAB_AI_ENABLED=false` 重新建置發布。上述啟用及發布不包含在本 PR 授權中。
