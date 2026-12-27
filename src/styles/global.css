@@ -1761,3 +1761,14 @@ tbody th {
   .handbook-tool { min-height: 46px; }
   .handbook-tool-name { font-size: .78rem; }
 }
+
+/* Optional AI health check: independent of the calculator's local result layout. */
+.ai-health-check { min-width: 0; overflow-wrap: anywhere; }
+.ai-health-check h3 { margin-top: 0; }
+.ai-health-consent { display: flex; align-items: center; gap: .65rem; min-height: 44px; margin-block: .7rem; }
+.ai-health-consent input { flex: 0 0 auto; width: 1.25rem; height: 1.25rem; }
+.ai-health-metrics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .35rem .7rem; }
+.ai-health-metrics dd { margin: 0; text-align: end; }
+.ai-health-widget { max-width: 100%; margin-top: .5rem; }
+.ai-health-points .notice { margin-top: .5rem; overflow-wrap: anywhere; }
+.ai-health-check button[disabled] { opacity: .65; cursor: not-allowed; }

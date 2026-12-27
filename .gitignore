@@ -40,3 +40,4 @@ artifacts/tmp/
 **/.cursor/skills/impeccable/scripts/bin/
 **/.agents/skills/impeccable/scripts/bin/
 # impeccable-ignore-end
+dist-ai-mock/

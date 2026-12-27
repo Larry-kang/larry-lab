@@ -1,3 +1,4 @@
+import { mortgageHealthCheck } from '../ai/metrics';
 import { calculateMortgage, type MortgageInput, type MortgageInputMode } from '../calculators/mortgage';
 import type { RateSegment, RepaymentMethod, ScheduleResult } from '../calculators/amortization';
 import { formatPercent, formatTwd } from '../format';
@@ -389,6 +390,7 @@ export const mortgageTool: ToolDef = {
     if (Object.keys(errors).length > 0 || !result.schedule?.summary || !result.derived) return invalid(errors);
 
     const ev = newEvaluation();
+    if (import.meta.env.PUBLIC_LAB_AI_ENABLED === 'true') ev.healthCheck = mortgageHealthCheck(input, result);
     const s = result.schedule.summary;
     const d = result.derived;
     const g = input.graceMonths;

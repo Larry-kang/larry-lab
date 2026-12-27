@@ -1,3 +1,4 @@
+import type { HealthCheckAvailability } from '../ai/metrics';
 import type { CsvCell } from '../csv';
 import type { Values } from '../parse';
 
@@ -99,6 +100,7 @@ export interface TableSpec {
 export interface Evaluation {
   /** Field errors keyed by path, e.g. `principal` or `segments.1.annualRate`. */
   errors: Record<string, string>;
+  healthCheck?: HealthCheckAvailability;
   notices: Notice[];
   cards: Card[];
   charts: ChartSpec[];

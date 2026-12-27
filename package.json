@@ -8,6 +8,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:e2e:ai-mock": "playwright test --config playwright.ai-mock.config.ts",
     "build": "astro build && node scripts/check-seo-output.mjs",
     "preview": "astro preview",
     "serve:dist": "node scripts/serve-dist.mjs"
