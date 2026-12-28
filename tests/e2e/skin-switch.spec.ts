@@ -30,6 +30,7 @@ test.describe('預設與 no-JS：經典（等同 main 外觀）', () => {
 
   test('經典沒有 #FFE066 答案貼紙，卡片仍是圓角', async ({ page }) => {
     await page.goto('/tools/personal-loan/');
+    await expect(page.locator('.card').first()).toBeVisible();
     const r = await page.evaluate(() => ({
       marker: [...document.querySelectorAll<HTMLElement>('body *')].filter((e) => getComputedStyle(e).backgroundColor === 'rgb(255, 224, 102)').length,
       radius: parseFloat(getComputedStyle(document.querySelector('.card')!).borderTopLeftRadius),
