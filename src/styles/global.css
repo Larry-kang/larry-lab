@@ -1760,6 +1760,13 @@ tbody th {
   .handbook-index { gap: 16px; }
   .handbook-tool { min-height: 46px; }
   .handbook-tool-name { font-size: .78rem; }
+  #tool-root[data-tool="mortgage"] .tool-results .cards-core {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #tool-root[data-tool="mortgage"] .tool-results .cards-core .card-value {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
 }
 
 /* Optional AI health check: independent of the calculator's local result layout. */
