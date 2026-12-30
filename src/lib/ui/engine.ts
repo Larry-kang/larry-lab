@@ -673,6 +673,22 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     return note;
   }
 
+  function valueLengthTier(value: string): string | undefined {
+    const text = value.trim();
+    if (/[\u3400-\u9fff]/.test(text)) return undefined;
+    const length = text.replace(/\s+/g, '').length;
+    if (length < 13) return undefined;
+    if (length === 13) return '13';
+    if (length === 14) return '14';
+    if (length <= 16) return '15-16';
+    if (length === 17) return '17';
+    if (length === 18) return '18';
+    if (length === 19) return '19';
+    if (length <= 21) return '20-21';
+    if (length <= 24) return '22-24';
+    return '25+';
+  }
+
   function renderCards(cards: Card[]): HTMLElement {
     const visible = cards.filter((c) => !c.resultsHide);
     const coreCards = visible.filter((c) => c.isCore);
@@ -688,7 +704,7 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
             'div',
             { class: `card card-featured tone-${card.tone ?? 'neutral'}` },
             h('div', { class: 'card-label' }, card.label),
-            h('div', { class: 'card-value' }, card.value),
+            h('div', { class: 'card-value', 'data-value-tier': valueLengthTier(card.value) }, card.value),
             card.note ? renderNote(card.note) : null,
           ),
         );

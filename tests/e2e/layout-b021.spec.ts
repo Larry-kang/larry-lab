@@ -61,6 +61,10 @@ function cardValue(page: Page, tool: string, label: string) {
     .locator('.card-value');
 }
 
+function isLongNumericValue(value: string) {
+  return !/[\u3400-\u9fff]/.test(value) && value.trim().replace(/\s+/g, '').length >= 13;
+}
+
 async function measurePortfolioNote(page: Page) {
   return page.evaluate(() => {
     const note = [...document.querySelectorAll<HTMLElement>('#tool-root[data-tool="portfolio"] .tool-results .cards-core .card-note')]
@@ -128,6 +132,9 @@ async function measureCoreCards(page: Page, tool: string) {
       const style = getComputedStyle(value);
       const cardRect = card.getBoundingClientRect();
       const valueRect = value.getBoundingClientRect();
+      const valueTextRange = document.createRange();
+      valueTextRange.selectNodeContents(value);
+      const valueTextRect = valueTextRange.getBoundingClientRect();
       return {
         label: label.textContent?.trim() ?? '',
         value: value.textContent?.trim() ?? '',
@@ -139,6 +146,7 @@ async function measureCoreCards(page: Page, tool: string) {
         valueOverflow: value.scrollWidth - value.clientWidth,
         cardRect: { left: cardRect.left, right: cardRect.right, top: cardRect.top, bottom: cardRect.bottom },
         valueRect: { left: valueRect.left, right: valueRect.right, top: valueRect.top, bottom: valueRect.bottom },
+        valueTextRect: { left: valueTextRect.left, right: valueTextRect.right },
       };
     });
 
@@ -227,13 +235,105 @@ test('桌面 1440 像素：四個工具大額／上限核心卡數值不斷行�
         expect(token.lines, `${cardContext}「${token.text}」不可斷行`).toBe(1);
       }
       if (i > 0) {
-        expect(card.fontSize, `${cardContext} 字級保持可讀`).toBeGreaterThanOrEqual(18);
+        expect(card.fontSize, `${cardContext} 字級不可大於原本 32px`).toBeLessThanOrEqual(32.01);
+        if (isLongNumericValue(card.value)) {
+          expect(card.fontSize, `${cardContext} 長金額放不下時只縮小`).toBeLessThan(32);
+        } else {
+          expect(card.fontSize, `${cardContext} 非長金額維持 32px`).toBeCloseTo(32, 1);
+        }
         if (card.tokens.length === 0) {
           expect(card.whiteSpace, `${cardContext} 文字值不可強制不換行`).not.toBe('nowrap');
-          expect(card.overflowWrap, `${cardContext} 文字值自然換行`).toBe('normal');
+          expect(card.overflowWrap, `${cardContext} 文字值自然換行`).toBe('anywhere');
           expect(card.wordBreak, `${cardContext} 文字值自然換行`).toBe('normal');
         }
       }
+    }
+  }
+});
+
+test('桌面 1280／1440 像素：預設金額維持 32px，長金額才縮小且改回預設後恢復', async ({ page }) => {
+  test.skip(test.info().project.name !== 'chromium-desktop', '桌面寬度只在 chromium-desktop 執行');
+  await setSkin(page, 'pixel');
+
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+
+    for (const current of DESKTOP_CASES) {
+      await page.goto(current.url);
+      await expect(page.locator('html')).toHaveAttribute('data-skin', 'pixel');
+      const context = `${width} pixel ${current.tool}`;
+
+      const defaultWaitValue = (await cardValue(page, current.tool, current.waitLabel).textContent())?.trim() ?? '';
+      const defaults = new Map<string, string>();
+      for (const fill of current.fills) {
+        defaults.set(fill.path, await page.locator(`input[data-path="${fill.path}"]`).inputValue());
+      }
+
+      const initial = await measureCoreCards(page, current.tool);
+      expect(initial.columnCount, `${context} 維持兩欄`).toBe(2);
+      expect(initial.horizontalOverflow, `${context} 預設頁面不可橫向溢出`).toBe(false);
+      for (const [i, card] of initial.cards.entries()) {
+        if (i === 0) continue;
+        const cardContext = `${context} 預設「${card.label}」`;
+        expect(card.fontSize, `${cardContext}維持 32px`).toBeCloseTo(32, 1);
+        expect(card.valueTextRect.left, `${cardContext}文字左緣在卡片內`).toBeGreaterThanOrEqual(card.cardRect.left - 0.5);
+        expect(card.valueTextRect.right, `${cardContext}文字右緣在卡片內`).toBeLessThanOrEqual(card.cardRect.right + 0.5);
+      }
+
+      for (const fill of current.fills) {
+        await page.locator(`input[data-path="${fill.path}"]`).fill(fill.value);
+      }
+      await expect(cardValue(page, current.tool, current.waitLabel)).toHaveText(current.waitValue);
+
+      const long = await measureCoreCards(page, current.tool);
+      expect(long.horizontalOverflow, `${context} 長金額頁面不可橫向溢出`).toBe(false);
+      for (const [i, card] of long.cards.entries()) {
+        if (i === 0) continue;
+        const cardContext = `${context} 長金額「${card.label}」`;
+        if (isLongNumericValue(card.value)) {
+          expect(card.fontSize, `${cardContext} 放不下時只縮小`).toBeLessThan(32);
+        } else {
+          expect(card.fontSize, `${cardContext} 非長金額維持 32px`).toBeCloseTo(32, 1);
+        }
+        expect(card.valueOverflow, `${cardContext} 不可裁切`).toBeLessThanOrEqual(1);
+        for (const token of card.tokens) {
+          expect(token.lines, `${cardContext}「${token.text}」不可斷行`).toBe(1);
+        }
+      }
+
+      for (const fill of current.fills) {
+        await page.locator(`input[data-path="${fill.path}"]`).fill(defaults.get(fill.path)!);
+      }
+      await expect(cardValue(page, current.tool, current.waitLabel)).toHaveText(defaultWaitValue);
+
+      const restored = await measureCoreCards(page, current.tool);
+      for (const [i, card] of restored.cards.entries()) {
+        if (i === 0) continue;
+        const cardContext = `${context} 改回預設「${card.label}」`;
+        expect(card.fontSize, `${cardContext}恢復 32px`).toBeCloseTo(32, 1);
+        expect(card.valueTextRect.left, `${cardContext}文字左緣在卡片內`).toBeGreaterThanOrEqual(card.cardRect.left - 0.5);
+        expect(card.valueTextRect.right, `${cardContext}文字右緣在卡片內`).toBeLessThanOrEqual(card.cardRect.right + 0.5);
+      }
+    }
+  }
+});
+
+test('桌面 1280／1440 像素：房貸 13 字元金額在較寬卡片保持 32px 單行', async ({ page }) => {
+  test.skip(test.info().project.name !== 'chromium-desktop', '桌面寬度只在 chromium-desktop 執行');
+  await setSkin(page, 'pixel');
+
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/tools/mortgage/');
+    await expect(page.locator('html')).toHaveAttribute('data-skin', 'pixel');
+    const measured = await measureCoreCards(page, 'mortgage');
+    const target = measured.cards.find((card) => card.label === '含費用總支出');
+    expect(target, `${width} pixel 房貸含費用總支出`).toBeDefined();
+    expect(target!.value, `${width} pixel 房貸含費用總支出金額`).toBe('NT$13,137,461');
+    expect(target!.fontSize, `${width} pixel 房貸 13 字元金額可容納時維持 32px`).toBeCloseTo(32, 1);
+    expect(target!.valueOverflow, `${width} pixel 房貸金額不可裁切`).toBeLessThanOrEqual(1);
+    for (const token of target!.tokens) {
+      expect(token.lines, `${width} pixel 房貸「${token.text}」不可斷行`).toBe(1);
     }
   }
 });
