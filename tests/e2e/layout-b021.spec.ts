@@ -251,7 +251,7 @@ test('桌面 1440 像素：四個工具大額／上限核心卡數值不斷行�
   }
 });
 
-test('桌面 1280／1440 像素：預設金額維持 32px，長金額才縮小且改回預設後恢復', async ({ page }) => {
+test('桌面 1280／1440 像素：預設金額單行，只縮小放不下的金額，改回預設後恢復', async ({ page }) => {
   test.skip(test.info().project.name !== 'chromium-desktop', '桌面寬度只在 chromium-desktop 執行');
   await setSkin(page, 'pixel');
 
@@ -272,12 +272,21 @@ test('桌面 1280／1440 像素：預設金額維持 32px，長金額才縮小�
       const initial = await measureCoreCards(page, current.tool);
       expect(initial.columnCount, `${context} 維持兩欄`).toBe(2);
       expect(initial.horizontalOverflow, `${context} 預設頁面不可橫向溢出`).toBe(false);
+      const scaledDefaultsAt1280 = new Set(['NT$23,551', 'NT$18,000', 'NT$495,000', 'NT$800,000', 'NT$665,000']);
       for (const [i, card] of initial.cards.entries()) {
         if (i === 0) continue;
         const cardContext = `${context} 預設「${card.label}」`;
-        expect(card.fontSize, `${cardContext}維持 32px`).toBeCloseTo(32, 1);
+        if (width === 1280 && scaledDefaultsAt1280.has(card.value)) {
+          expect(card.fontSize, `${cardContext}放不下時縮小`).toBeLessThan(32);
+          expect(card.fontSize, `${cardContext}縮小後仍不小於 24px`).toBeGreaterThanOrEqual(24);
+        } else {
+          expect(card.fontSize, `${cardContext}維持 32px`).toBeCloseTo(32, 1);
+        }
         expect(card.valueTextRect.left, `${cardContext}文字左緣在卡片內`).toBeGreaterThanOrEqual(card.cardRect.left - 0.5);
         expect(card.valueTextRect.right, `${cardContext}文字右緣在卡片內`).toBeLessThanOrEqual(card.cardRect.right + 0.5);
+        for (const token of card.tokens) {
+          expect(token.lines, `${cardContext}「${token.text}」必須單行`).toBe(1);
+        }
       }
 
       for (const fill of current.fills) {
@@ -310,9 +319,15 @@ test('桌面 1280／1440 像素：預設金額維持 32px，長金額才縮小�
       for (const [i, card] of restored.cards.entries()) {
         if (i === 0) continue;
         const cardContext = `${context} 改回預設「${card.label}」`;
-        expect(card.fontSize, `${cardContext}恢復 32px`).toBeCloseTo(32, 1);
+        const initialCard = initial.cards.find((c) => c.label === card.label);
+        expect(initialCard, `${cardContext}應有初始同一卡片`).toBeDefined();
+        expect(card.value, `${cardContext}數值與初始相同`).toBe(initialCard!.value);
+        expect(card.fontSize, `${cardContext}字級與初始相同`).toBeCloseTo(initialCard!.fontSize, 2);
         expect(card.valueTextRect.left, `${cardContext}文字左緣在卡片內`).toBeGreaterThanOrEqual(card.cardRect.left - 0.5);
         expect(card.valueTextRect.right, `${cardContext}文字右緣在卡片內`).toBeLessThanOrEqual(card.cardRect.right + 0.5);
+        for (const token of card.tokens) {
+          expect(token.lines, `${cardContext}「${token.text}」恢復單行`).toBe(1);
+        }
       }
     }
   }
@@ -334,6 +349,37 @@ test('桌面 1280／1440 像素：房貸 13 字元金額在較寬卡片保持 32
     expect(target!.valueOverflow, `${width} pixel 房貸金額不可裁切`).toBeLessThanOrEqual(1);
     for (const token of target!.tokens) {
       expect(token.lines, `${width} pixel 房貸「${token.text}」不可斷行`).toBe(1);
+    }
+  }
+});
+
+test('桌面 1100、1200、1280、1366、1440 像素：房貸大額單行，可容納時保持原字級', async ({ page }) => {
+  test.skip(test.info().project.name !== 'chromium-desktop', '桌面寬度只在 chromium-desktop 執行');
+  await setSkin(page, 'pixel');
+
+  for (const width of [1100, 1200, 1280, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/tools/mortgage/');
+    await expect(page.locator('html')).toHaveAttribute('data-skin', 'pixel');
+    await page.locator('input[data-path="scenarios.0.price"]').fill('1000000000');
+    await page.locator('input[data-path="scenarios.0.price"]').press('Tab');
+    await expect(cardValue(page, 'mortgage', '含費用總支出')).toHaveText('NT$1,093,553,423');
+
+    const measured = await measureCoreCards(page, 'mortgage');
+    const target = measured.cards.find((card) => card.label === '含費用總支出');
+    expect(target, `${width} pixel 房貸含費用總支出`).toBeDefined();
+    const expectedOriginal = Math.min(32, Math.max(24, width * 0.026));
+    if (width === 1100) {
+      expect(target!.fontSize, `${width} pixel 房貸大額縮小至可容納字級`).toBeLessThan(28.6);
+      expect(target!.fontSize, `${width} pixel 房貸字級不可小於 26`).toBeGreaterThanOrEqual(26);
+    } else {
+      expect(target!.fontSize, `${width} pixel 房貸原本放得下的金額保持原字級`).toBeCloseTo(expectedOriginal, 1);
+    }
+    expect(target!.fontSize, `${width} pixel 房貸字級不可大於原本上限`).toBeLessThanOrEqual(32.01);
+    expect(target!.valueOverflow, `${width} pixel 房貸金額不可裁切`).toBeLessThanOrEqual(1);
+    expect(target!.whiteSpace, `${width} pixel 房貸金額不可強制不換行以外的處理`).toBe('nowrap');
+    for (const token of target!.tokens) {
+      expect(token.lines, `${width} pixel 房貸金額保持單行`).toBe(1);
     }
   }
 });

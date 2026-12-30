@@ -673,22 +673,6 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     return note;
   }
 
-  function valueLengthTier(value: string): string | undefined {
-    const text = value.trim();
-    if (/[\u3400-\u9fff]/.test(text)) return undefined;
-    const length = text.replace(/\s+/g, '').length;
-    if (length < 13) return undefined;
-    if (length === 13) return '13';
-    if (length === 14) return '14';
-    if (length <= 16) return '15-16';
-    if (length === 17) return '17';
-    if (length === 18) return '18';
-    if (length === 19) return '19';
-    if (length <= 21) return '20-21';
-    if (length <= 24) return '22-24';
-    return '25+';
-  }
-
   function renderCards(cards: Card[]): HTMLElement {
     const visible = cards.filter((c) => !c.resultsHide);
     const coreCards = visible.filter((c) => c.isCore);
@@ -699,12 +683,13 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     if (coreCards.length > 0) {
       const coreGrid = h('div', { class: 'cards cards-core' });
       for (const card of coreCards) {
+        const value = h('div', { class: 'card-value' }, card.value);
         coreGrid.append(
           h(
             'div',
             { class: `card card-featured tone-${card.tone ?? 'neutral'}` },
             h('div', { class: 'card-label' }, card.label),
-            h('div', { class: 'card-value', 'data-value-tier': valueLengthTier(card.value) }, card.value),
+            value,
             card.note ? renderNote(card.note) : null,
           ),
         );
@@ -790,6 +775,68 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     return box;
   }
 
+  const CORE_VALUE_FIT_SELECTOR = '.cards-core > .card-featured:not(:first-child) .card-value';
+  let fitScheduled = false;
+
+  function measureTextWidth(el: HTMLElement): number {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getBoundingClientRect().width;
+  }
+
+  function fitCoreValues(): void {
+    const enabled =
+      window.matchMedia('(min-width: 1100px)').matches &&
+      document.documentElement.dataset.skin === 'pixel';
+    for (const el of resultsEl.querySelectorAll<HTMLElement>(CORE_VALUE_FIT_SELECTOR)) {
+      el.style.removeProperty('font-size');
+      const text = (el.textContent ?? '').trim();
+      if (!enabled || !text || /[\u3400-\u9fff]/.test(text)) {
+        el.removeAttribute('data-value-fit');
+        continue;
+      }
+
+      el.setAttribute('data-value-fit', '');
+      const baseSize = parseFloat(getComputedStyle(el).fontSize);
+      const available = el.getBoundingClientRect().width;
+      let textWidth = measureTextWidth(el);
+      if (!(available > 0) || !(textWidth > available)) continue;
+
+      let size = baseSize * (available / textWidth);
+      el.style.fontSize = `${size}px`;
+      for (let i = 0; i < 3; i += 1) {
+        textWidth = measureTextWidth(el);
+        if (textWidth <= available) break;
+        size *= available / textWidth;
+        el.style.fontSize = `${size}px`;
+      }
+    }
+  }
+
+  function scheduleFit(): void {
+    if (fitScheduled) return;
+    fitScheduled = true;
+    requestAnimationFrame(() => {
+      fitScheduled = false;
+      fitCoreValues();
+    });
+  }
+
+  const fitObserver = new ResizeObserver(scheduleFit);
+  fitObserver.observe(resultsEl);
+  fitObserver.observe(document.documentElement);
+  window.addEventListener('resize', scheduleFit);
+  const scheduleFitOnSkin = () => scheduleFit();
+  document.addEventListener('click', (event) => {
+    if ((event.target as Element | null)?.closest?.('[data-skin-id]')) scheduleFitOnSkin();
+  });
+  window.addEventListener('storage', scheduleFitOnSkin);
+  window.addEventListener('larry-theme-reset', scheduleFitOnSkin);
+  if ('fonts' in document) {
+    document.fonts.ready.then(scheduleFit);
+    document.fonts.addEventListener('loadingdone', scheduleFit);
+  }
+
   function renderResults(): void {
     healthCheckAbort?.abort();
     const scheduleOpen = resultsEl.querySelector<HTMLDetailsElement>('.schedule-details')?.open ?? false;
@@ -873,6 +920,7 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     }
 
     resultsEl.replaceChildren(...parts);
+    fitCoreValues();
   }
 
   function noticePrefix(tone: string): string {

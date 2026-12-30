@@ -1802,28 +1802,13 @@ tbody th {
   }
 }
 
-/* 像素風桌面兩欄核心卡：只有長字串金額依卡片內容寬度縮小，預設金額維持原本字級。 */
+/* 像素風桌面兩欄核心卡：由 engine 以 Range 實測寬度，只在放不下時縮小；中文維持自然換行。 */
 @media (min-width: 1100px) {
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) {
-    container-type: inline-size;
-  }
-
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-tier] {
-    font-size: min(clamp(1.5rem, 2.6vw, 2rem), var(--value-fit, 9.5cqi));
+  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-fit] {
     white-space: nowrap;
     overflow-wrap: normal;
     word-break: normal;
   }
-
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-tier="13"] { --value-fit: 13.5cqi; }
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-tier="14"] { --value-fit: 12.9cqi; }
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-tier="15-16"] { --value-fit: 11.5cqi; }
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-tier="17"] { --value-fit: 10.65cqi; }
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-tier="18"] { --value-fit: 10.1cqi; }
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-tier="19"] { --value-fit: 9.2cqi; }
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-tier="20-21"] { --value-fit: 8.6cqi; }
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-tier="22-24"] { --value-fit: 7.7cqi; }
-  html[data-skin="pixel"] .tool-results .cards-core > .card-featured:not(:first-child) .card-value[data-value-tier="25+"] { --value-fit: 6.9cqi; }
 }
 
 /* Optional AI health check: independent of the calculator's local result layout. */
