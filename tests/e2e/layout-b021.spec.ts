@@ -1,0 +1,239 @@
+import { expect, test, type Page } from '@playwright/test';
+import { SKINS, setSkin } from './skin-helpers';
+
+const PORTFOLIO_NOTE = '衝擊後總資產 NT$865,000；淨值報酬率 -16.88%（變動 -NT$135,000）';
+
+type Fill = { path: string; value: string };
+type DesktopCase = {
+  tool: string;
+  url: string;
+  fills: Fill[];
+  waitLabel: string;
+  waitValue: string;
+};
+
+const DESKTOP_CASES: DesktopCase[] = [
+  {
+    tool: 'retirement',
+    url: '/tools/retirement/',
+    fills: [
+      { path: 'scenarios.0.assets', value: '1000000000' },
+      { path: 'scenarios.0.monthlyContribution', value: '1000000000' },
+      { path: 'scenarios.0.monthlySpending', value: '1000000000' },
+    ],
+    waitLabel: '目標退休所需本金（今天購買力）',
+    waitValue: 'NT$273,325,424,906',
+  },
+  {
+    tool: 'stock-pledge',
+    url: '/tools/stock-pledge/',
+    fills: [
+      { path: 'scenarios.0.collateralValue', value: '1000000000' },
+      { path: 'scenarios.0.loanAmount', value: '1000000000' },
+    ],
+    waitLabel: '目前簡化維持率',
+    waitValue: '100.00%',
+  },
+  {
+    tool: 'personal-loan',
+    url: '/tools/personal-loan/',
+    fills: [{ path: 'scenarios.0.principal', value: '1000000000' }],
+    waitLabel: '期初可用金額',
+    waitValue: 'NT$999,995,000',
+  },
+  {
+    tool: 'portfolio',
+    url: '/tools/portfolio/',
+    fills: [{ path: 'scenarios.0.assets.0.value', value: '1000000000' }],
+    waitLabel: '總資產',
+    waitValue: 'NT$1,000,400,000',
+  },
+];
+
+function exact(text: string) {
+  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+}
+
+function cardValue(page: Page, tool: string, label: string) {
+  return page
+    .locator(`#tool-root[data-tool="${tool}"] .tool-results .cards-core > .card`)
+    .filter({ has: page.locator('.card-label', { hasText: exact(label) }) })
+    .locator('.card-value');
+}
+
+async function measurePortfolioNote(page: Page) {
+  return page.evaluate(() => {
+    const note = [...document.querySelectorAll<HTMLElement>('#tool-root[data-tool="portfolio"] .tool-results .cards-core .card-note')]
+      .find((el) => el.textContent?.includes('衝擊後總資產'));
+    if (!note) throw new Error('找不到投資組合衝擊註記');
+
+    const walker = document.createTreeWalker(note, NodeFilter.SHOW_TEXT);
+    const nodes: { node: Text; start: number }[] = [];
+    let text = '';
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      nodes.push({ node, start: text.length });
+      text += node.textContent ?? '';
+    }
+
+    const tokens = [...text.matchAll(/[+-](?:NT\$)?\d[\d,]*(?:\.\d+)?%?/g)].map((match) => {
+      const start = match.index ?? 0;
+      const tops: number[] = [];
+      for (let i = start; i < start + match[0].length; i++) {
+        const entry = nodes.find((n) => i >= n.start && i < n.start + n.node.length)!;
+        const range = document.createRange();
+        range.setStart(entry.node, i - entry.start);
+        range.setEnd(entry.node, i - entry.start + 1);
+        const rect = [...range.getClientRects()].find((r) => r.width > 0 && r.height > 0) ?? range.getBoundingClientRect();
+        tops.push(rect.top);
+      }
+      return { text: match[0], lines: new Set(tops.map((top) => Math.round(top))).size };
+    });
+    return { text, tokens };
+  });
+}
+
+async function measureCoreCards(page: Page, tool: string) {
+  return page.evaluate((toolId) => {
+    const grid = document.querySelector<HTMLElement>(`#tool-root[data-tool="${toolId}"] .tool-results .cards-core`);
+    if (!grid) throw new Error(`找不到 ${toolId} 核心結果卡`);
+
+    function numericTokens(value: HTMLElement) {
+      const walker = document.createTreeWalker(value, NodeFilter.SHOW_TEXT);
+      const nodes: { node: Text; start: number }[] = [];
+      let text = '';
+      while (walker.nextNode()) {
+        const node = walker.currentNode as Text;
+        nodes.push({ node, start: text.length });
+        text += node.textContent ?? '';
+      }
+      return [...text.matchAll(/-?(?:NT\$)?\d[\d,]*(?:\.\d+)?%?/g)].map((match) => {
+        const start = match.index ?? 0;
+        const tops: number[] = [];
+        for (let i = start; i < start + match[0].length; i++) {
+          const entry = nodes.find((n) => i >= n.start && i < n.start + n.node.length)!;
+          const range = document.createRange();
+          range.setStart(entry.node, i - entry.start);
+          range.setEnd(entry.node, i - entry.start + 1);
+          const rect = [...range.getClientRects()].find((r) => r.width > 0 && r.height > 0) ?? range.getBoundingClientRect();
+          tops.push(rect.top);
+        }
+        return { text: match[0], lines: new Set(tops.map((top) => Math.round(top))).size };
+      });
+    }
+
+    const cards = [...grid.querySelectorAll<HTMLElement>(':scope > .card')].map((card) => {
+      const label = card.querySelector<HTMLElement>('.card-label')!;
+      const value = card.querySelector<HTMLElement>('.card-value')!;
+      const style = getComputedStyle(value);
+      const cardRect = card.getBoundingClientRect();
+      const valueRect = value.getBoundingClientRect();
+      return {
+        label: label.textContent?.trim() ?? '',
+        value: value.textContent?.trim() ?? '',
+        tokens: numericTokens(value),
+        fontSize: parseFloat(style.fontSize),
+        whiteSpace: style.whiteSpace,
+        overflowWrap: style.overflowWrap,
+        wordBreak: style.wordBreak,
+        valueOverflow: value.scrollWidth - value.clientWidth,
+        cardRect: { left: cardRect.left, right: cardRect.right, top: cardRect.top, bottom: cardRect.bottom },
+        valueRect: { left: valueRect.left, right: valueRect.right, top: valueRect.top, bottom: valueRect.bottom },
+      };
+    });
+
+    return {
+      cards,
+      columnCount: getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length,
+      horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+    };
+  }, tool);
+}
+
+test('投資組合 390：兩種外觀的註記負號與金額同行，文字不變', async ({ page }) => {
+  test.skip(test.info().project.name !== 'chromium-mobile', '390 寬度只在 chromium-mobile 執行');
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  for (const skin of SKINS) {
+    await setSkin(page, skin);
+    await page.goto('/tools/portfolio/');
+    await expect(page.locator('html')).toHaveAttribute('data-skin', skin);
+    const note = page
+      .locator('#tool-root[data-tool="portfolio"] .tool-results .cards-core .card-note')
+      .filter({ hasText: '衝擊後總資產' });
+    await expect(note).toHaveText(PORTFOLIO_NOTE);
+
+    const measured = await measurePortfolioNote(page);
+    expect(measured.text, `${skin} 註記文字內容`).toBe(PORTFOLIO_NOTE);
+    expect(measured.tokens.some((token) => token.text === '-NT$135,000'), `${skin} 應包含負向變動金額`).toBe(true);
+    for (const token of measured.tokens) {
+      expect(token.lines, `${skin}「${token.text}」不可斷行`).toBe(1);
+    }
+  }
+});
+
+test('投資組合經典 320：fieldset.list 不造成橫向溢出', async ({ page }) => {
+  test.skip(test.info().project.name !== 'chromium-desktop', '320 寬度只在 chromium-desktop 執行');
+  await page.setViewportSize({ width: 320, height: 844 });
+  await setSkin(page, 'classic');
+  await page.goto('/tools/portfolio/');
+  await expect(page.locator('html')).toHaveAttribute('data-skin', 'classic');
+  await expect(
+    page.locator('#tool-root[data-tool="portfolio"] .tool-results .cards-core .card-note').filter({ hasText: '衝擊後總資產' }),
+  ).toContainText('NT$865,000');
+
+  const measured = await page.evaluate(() => {
+    const fieldsets = [...document.querySelectorAll<HTMLElement>('#tool-root[data-tool="portfolio"] fieldset.list')];
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+      innerWidth: window.innerWidth,
+      maxFieldsetRight: Math.max(0, ...fieldsets.map((el) => el.getBoundingClientRect().right)),
+    };
+  });
+  expect(measured.scrollWidth, '頁面不可橫向溢出').toBeLessThanOrEqual(measured.innerWidth);
+  expect(measured.bodyScrollWidth, 'body 不可橫向溢出').toBeLessThanOrEqual(measured.innerWidth);
+  expect(measured.maxFieldsetRight, 'fieldset 右緣不可超出視窗').toBeLessThanOrEqual(measured.innerWidth);
+});
+
+test('桌面 1440 像素：四個工具大額／上限核心卡數值不斷行且不裁切', async ({ page }) => {
+  test.skip(test.info().project.name !== 'chromium-desktop', '1440 寬度只在 chromium-desktop 執行');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setSkin(page, 'pixel');
+
+  for (const current of DESKTOP_CASES) {
+    await page.goto(current.url);
+    await expect(page.locator('html')).toHaveAttribute('data-skin', 'pixel');
+    for (const fill of current.fills) {
+      await page.locator(`input[data-path="${fill.path}"]`).fill(fill.value);
+    }
+    // 等待 250ms 防抖重算完成，確認新數值已出現再量測。
+    await expect(cardValue(page, current.tool, current.waitLabel)).toHaveText(current.waitValue);
+
+    const measured = await measureCoreCards(page, current.tool);
+    const context = `1440 pixel ${current.tool}`;
+    expect(measured.horizontalOverflow, `${context} 頁面不可橫向溢出`).toBe(false);
+    expect(measured.cards.length, `${context} 核心卡片數量`).toBeGreaterThanOrEqual(3);
+    expect(measured.columnCount, `${context} 維持兩欄`).toBe(2);
+    expect(Math.abs(measured.cards[1].cardRect.top - measured.cards[2].cardRect.top), `${context} 第二、三張同列`).toBeLessThanOrEqual(1);
+    expect(measured.cards[2].cardRect.left, `${context} 第三張位於右欄`).toBeGreaterThan(measured.cards[1].cardRect.left + 1);
+
+    for (const [i, card] of measured.cards.entries()) {
+      const cardContext = `${context} ${card.label}`;
+      expect(card.valueOverflow, `${cardContext} 數值不可裁切`).toBeLessThanOrEqual(1);
+      expect(card.valueRect.left, `${cardContext} 數值左緣`).toBeGreaterThanOrEqual(card.cardRect.left - 0.5);
+      expect(card.valueRect.right, `${cardContext} 數值右緣`).toBeLessThanOrEqual(card.cardRect.right + 0.5);
+      for (const token of card.tokens) {
+        expect(token.lines, `${cardContext}「${token.text}」不可斷行`).toBe(1);
+      }
+      if (i > 0) {
+        expect(card.fontSize, `${cardContext} 字級保持可讀`).toBeGreaterThanOrEqual(18);
+        if (card.tokens.length === 0) {
+          expect(card.whiteSpace, `${cardContext} 文字值不可強制不換行`).not.toBe('nowrap');
+          expect(card.overflowWrap, `${cardContext} 文字值自然換行`).toBe('normal');
+          expect(card.wordBreak, `${cardContext} 文字值自然換行`).toBe('normal');
+        }
+      }
+    }
+  }
+});

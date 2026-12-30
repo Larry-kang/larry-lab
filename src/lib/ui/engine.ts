@@ -660,6 +660,19 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
   }
 
   // ---- results rendering ----
+  function renderNote(text: string): HTMLElement {
+    const note = h('div', { class: 'card-note' });
+    const signed = /[+-](?:NT\$)?\d[\d,]*(?:\.\d+)?%?/g;
+    let cursor = 0;
+    for (let match = signed.exec(text); match; match = signed.exec(text)) {
+      if (match.index > cursor) note.append(document.createTextNode(text.slice(cursor, match.index)));
+      note.append(h('span', { class: 'card-note-nowrap' }, match[0]));
+      cursor = match.index + match[0].length;
+    }
+    if (cursor < text.length) note.append(document.createTextNode(text.slice(cursor)));
+    return note;
+  }
+
   function renderCards(cards: Card[]): HTMLElement {
     const visible = cards.filter((c) => !c.resultsHide);
     const coreCards = visible.filter((c) => c.isCore);
@@ -676,7 +689,7 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
             { class: `card card-featured tone-${card.tone ?? 'neutral'}` },
             h('div', { class: 'card-label' }, card.label),
             h('div', { class: 'card-value' }, card.value),
-            card.note ? h('div', { class: 'card-note' }, card.note) : null,
+            card.note ? renderNote(card.note) : null,
           ),
         );
       }
@@ -692,7 +705,7 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
             { class: `card tone-${card.tone ?? 'neutral'}` },
             h('div', { class: 'card-label' }, card.label),
             h('div', { class: 'card-value' }, card.value),
-            card.note ? h('div', { class: 'card-note' }, card.note) : null,
+            card.note ? renderNote(card.note) : null,
           ),
         );
       }
