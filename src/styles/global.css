@@ -1767,6 +1767,31 @@ tbody th {
     white-space: nowrap;
     overflow-wrap: normal;
   }
+  html[data-skin="pixel"] :is(
+    #tool-root[data-tool="retirement"],
+    #tool-root[data-tool="stock-pledge"],
+    #tool-root[data-tool="personal-loan"]
+  ) .tool-results .cards-secondary .card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "label" "value" "note";
+    column-gap: 0;
+  }
+  html[data-skin="pixel"] :is(
+    #tool-root[data-tool="retirement"],
+    #tool-root[data-tool="stock-pledge"],
+    #tool-root[data-tool="personal-loan"]
+  ) .tool-results .cards-secondary .card::before {
+    display: none;
+  }
+  html[data-skin="pixel"] :is(
+    #tool-root[data-tool="retirement"],
+    #tool-root[data-tool="stock-pledge"],
+    #tool-root[data-tool="personal-loan"]
+  ) .tool-results .cards-secondary .card-value {
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
 }
 
 /* Optional AI health check: independent of the calculator's local result layout. */
