@@ -44,10 +44,12 @@ function presentValue(payments: number[], x: number): number {
  * Expands a bracket then bisects; returns null when no root exists.
  */
 export function solveMonthlyIrr(netProceeds: number, payments: number[]): number | null {
-  const total = payments.reduce((sum, p) => sum + p, 0);
-  if (Math.abs(total - netProceeds) <= 1e-9) return 0;
   const f = (x: number) => presentValue(payments, x) - netProceeds;
-  if (f(0) < 0) return null;
+  const residualAtZero = f(0);
+  // 加總誤差會隨金額及期數增加，先判斷零是否為根，再檢查殘差符號。
+  const zeroTolerance = Math.max(1e-9, Math.abs(netProceeds) * Number.EPSILON * payments.length);
+  if (Math.abs(residualAtZero) <= zeroTolerance) return 0;
+  if (residualAtZero < 0) return null;
   let lo = 0;
   let hi = 0.01;
   let guard = 0;
