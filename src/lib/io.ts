@@ -171,6 +171,27 @@ export function migrateMortgageInputs(inputs: unknown): SanitizeResult<unknown> 
   return { ok: true, value: inputs };
 }
 
+/** Read settings from local storage or a JSON file. */
+export function sanitizeLoadedInputs(toolId: string, schema: Schema, inputs: unknown): SanitizeResult<Values> {
+  // 舊版快照讀取時只檢查欄位格式，讓使用者能載入並修正無效的利率。
+  if (toolId === 'mortgage') {
+    const migrated = migrateMortgageInputs(inputs);
+    if (!migrated.ok) return migrated;
+  }
+
+  const result = sanitize(schema, inputs);
+  if (!result.ok || (toolId !== 'mortgage' && toolId !== 'mortgage:snapshot')) return result;
+
+  // v1.0.4 試算時一律從第 1 個月套用單段利率。
+  const { scenarios } = result.value;
+  if (Array.isArray(scenarios)) {
+    for (const { segments } of scenarios) {
+      if (Array.isArray(segments) && segments.length === 1) segments[0].startMonth = '1';
+    }
+  }
+  return result;
+}
+
 /** Validate an imported JSON document. Never throws; the caller keeps its current state on error. */
 export function parseImport(text: string, toolId: string, schema: Schema): SanitizeResult<Values> {
   if (new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) {
@@ -186,10 +207,5 @@ export function parseImport(text: string, toolId: string, schema: Schema): Sanit
   if (data.schemaVersion !== SCHEMA_VERSION) return { ok: false, error: '不支援的檔案版本' };
   if (data.toolId !== toolId) return { ok: false, error: '此檔案不屬於這個工具' };
 
-  if (toolId === 'mortgage') {
-    const mig = migrateMortgageInputs(data.inputs);
-    if (!mig.ok) return mig as SanitizeResult<Values>;
-  }
-
-  return sanitize(schema, data.inputs);
+  return sanitizeLoadedInputs(toolId, schema, data.inputs);
 }

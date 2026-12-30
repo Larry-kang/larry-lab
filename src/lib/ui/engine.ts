@@ -2,7 +2,7 @@ import { formatAmountEdit, monthsFromParts, monthDescription, restoreMonthDraft 
 import { toCsv } from '../csv';
 import { MAX_IMPORT_BYTES, buildExport, parseImport } from '../io';
 import type { Values } from '../parse';
-import { clearTool, hasStoredTool, loadTool, saveTool, validateStoredInputs } from '../storage';
+import { clearTool, hasStoredTool, loadTool, saveTool, validateInputsForStorage } from '../storage';
 import { renderChart } from './chart';
 import { schemaOf } from './schema';
 import {
@@ -87,7 +87,7 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
   const evaluateScenarios = () => scenarios().map((s) => def.evaluate(s, root));
 
   function persistSettings(toolId: string): 'invalid' | 'saved' | 'unavailable' {
-    const inputs = validateStoredInputs(toolId, schema, clone(root));
+    const inputs = validateInputsForStorage(toolId, schema, clone(root));
     if (!inputs) return 'invalid';
     return saveTool(toolId, inputs) ? 'saved' : 'unavailable';
   }

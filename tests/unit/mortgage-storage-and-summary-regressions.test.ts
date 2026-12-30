@@ -94,6 +94,7 @@ function mountMortgage(example = singleScenarioExample, storage = new Map<string
   return {
     click: (text: string) => find((element) => element.attributes.get('type') === 'button'
       && [...element.descendants()].some((child) => child.textContent === text))!.click(),
+    hasText: (text: string) => Boolean(find((element) => element.textContent.includes(text))),
     read: (field: string, scenario = 0) => byId(`f-scenarios-${scenario}-${field}`)!.value,
     edit: (field: string, value: string, scenario = 0) => {
       const input = byId(`f-scenarios-${scenario}-${field}`)!;
@@ -210,6 +211,90 @@ describe('房貸利率與本機儲存', () => {
     ui.edit('fixedRate', '101');
     ui.click('儲存目前方案');
     expect(loadTool('mortgage:snapshot', mortgageSchema)).toEqual(saved);
+  });
+});
+
+describe('v1.0.4 房貸資料相容性', () => {
+  const scenario: Values = {
+    name: '舊版方案',
+    inputMode: 'principal',
+    principal: '120,000',
+    termMonths: '120',
+    method: 'annuity',
+    fixedRate: '0',
+    segments: [{ startMonth: '37', annualRate: '0' }],
+  };
+  const envelope = (toolId: string, overrides: Values = {}) => JSON.stringify({
+    schemaVersion: 1, toolId, inputs: { scenarios: [{ ...scenario, ...overrides }] },
+  });
+  const key = (toolId: string) => `larry-lab:v1:tool:${toolId}`;
+
+  it.each([
+    { fixedRate: '101', annualRate: '101' },
+    { fixedRate: '2.2', annualRate: '3' },
+  ])('舊快照固定利率 $fixedRate、首段利率 $annualRate 時仍可載入', ({ fixedRate, annualRate }) => {
+    const toolId = 'mortgage:snapshot';
+    const segments = [{ startMonth: '1', annualRate }];
+    const text = envelope(toolId, { fixedRate, segments });
+    const ui = mountMortgage(singleScenarioExample, new Map([[key(toolId), text]]));
+    expect(loadTool(toolId, mortgageSchema)?.scenarios).toMatchObject([{ fixedRate, segments }]);
+    ui.click('載入已儲存方案');
+    expect(ui.read('segments-0-annualRate')).toBe(annualRate);
+  });
+
+  it.each(['mortgage', 'mortgage:snapshot'])('舊本機設定 %s 的單段利率從第 1 個月試算', (toolId) => {
+    const ui = mountMortgage(singleScenarioExample, new Map([[key(toolId), envelope(toolId)]]));
+    if (toolId === 'mortgage:snapshot') ui.click('載入已儲存方案');
+    expect(ui.read('segments-0-startMonth')).toBe('1');
+    expect(ui.hasText('NT$1,000')).toBe(true);
+  });
+
+  it('匯入舊 JSON 後，單段利率從第 1 個月試算', () => {
+    const imported = parseImport(envelope('mortgage'), 'mortgage', mortgageSchema);
+    if (!imported.ok) throw new Error(imported.error);
+    const [importedScenario] = imported.value.scenarios as Values[];
+    const result = mortgageTool.evaluate(importedScenario, imported.value);
+    expect(importedScenario.segments).toEqual([{ startMonth: '1', annualRate: '0' }]);
+    expect(result.errors).toEqual({});
+    expect(result.cards.find((card) => card.compareKey === 'firstPayment')?.value).toBe('NT$1,000');
+  });
+
+  it('保留房貸多段利率及其他工具的起始月份', () => {
+    const segments = [{ startMonth: '2', annualRate: '0' }, { startMonth: '37', annualRate: '1' }];
+    const cases = [
+      { toolId: 'mortgage', segments },
+      { toolId: 'mortgage:snapshot', segments },
+      { toolId: 'other', segments: scenario.segments },
+    ];
+    const storage = new Map(cases.map(({ toolId, segments }) => [key(toolId), envelope(toolId, { segments })]));
+    mountMortgage(singleScenarioExample, storage);
+    for (const { toolId, segments } of cases) {
+      expect(loadTool(toolId, mortgageSchema)?.scenarios).toMatchObject([{ segments }]);
+      if (toolId !== 'mortgage:snapshot') {
+        const result = parseImport(storage.get(key(toolId))!, toolId, mortgageSchema);
+        expect(result).toMatchObject({ ok: true, value: { scenarios: [{ segments }] } });
+      }
+    }
+  });
+
+  it('手動儲存經利率格式同步的快照之後可載入', () => {
+    const ui = mountMortgage(() => ({ scenarios: [{
+      ...scenario, fixedRate: '0.0', segments: [{ startMonth: '1', annualRate: '0' }],
+    }] }));
+    ui.click('儲存目前方案');
+    expect(loadTool('mortgage:snapshot', mortgageSchema)?.scenarios).toMatchObject([{ fixedRate: '0' }]);
+    ui.edit('fixedRate', '3');
+    ui.click('載入已儲存方案');
+    expect(ui.read('fixedRate')).toBe('0');
+    expect(ui.hasText('NT$1,000')).toBe(true);
+  });
+
+  it('表單輸入單段起始月份 2 時仍顯示錯誤', () => {
+    const ui = mountMortgage();
+    ui.edit('segments-0-startMonth', '2');
+    vi.advanceTimersByTime(250);
+    expect(ui.read('segments-0-startMonth')).toBe('2');
+    expect(ui.hasText('第一段利率必須從第 1 個月開始')).toBe(true);
   });
 });
 
