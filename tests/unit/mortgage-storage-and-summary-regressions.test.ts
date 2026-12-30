@@ -17,9 +17,15 @@ class TestElement extends EventTarget {
   textContent = '';
   value = '';
   checked = false;
+  selectionStart = 0;
+  selectionEnd = 0;
   classList = { toggle: () => {} };
 
   setAttribute(key: string, value: string) { this.attributes.set(key, value); }
+  setSelectionRange(start: number, end: number) {
+    this.selectionStart = start;
+    this.selectionEnd = end;
+  }
   append(...children: Array<TestElement | string>) {
     for (const child of children) {
       const node = typeof child === 'string' ? Object.assign(new TestElement(), { textContent: child }) : child;
@@ -54,7 +60,12 @@ class TestElement extends EventTarget {
 
 const mortgageSchema = schemaOf(mortgageTool);
 
-function mountMortgage(segments?: Values[]) {
+function singleScenarioExample(): Values {
+  const [scenario] = mortgageTool.example().scenarios as Values[];
+  return { scenarios: [scenario] };
+}
+
+function mountMortgage(example = singleScenarioExample, storage = new Map<string, string>()) {
   vi.useFakeTimers();
   const container = new TestElement();
   const body = new TestElement();
@@ -75,23 +86,17 @@ function mountMortgage(segments?: Values[]) {
   vi.stubGlobal('ResizeObserver', class { observe() {} });
   vi.stubGlobal('InputEvent', Event);
   vi.stubGlobal('location', { search: '' });
-  const storage = new Map<string, string>();
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => storage.get(key) ?? null,
     setItem: (key: string, value: string) => storage.set(key, value),
   });
-  mountTool({
-    ...mortgageTool,
-    example: () => {
-      const [scenario] = mortgageTool.example().scenarios as Values[];
-      if (segments) scenario.segments = segments;
-      return { scenarios: [scenario] };
-    },
-  }, container as unknown as HTMLElement);
+  mountTool({ ...mortgageTool, example }, container as unknown as HTMLElement);
   return {
-    click: (text: string) => find((element) => element.children.some((child) => child.textContent === text))!.click(),
-    edit: (field: string, value: string) => {
-      const input = byId(`f-scenarios-0-${field}`)!;
+    click: (text: string) => find((element) => element.attributes.get('type') === 'button'
+      && [...element.descendants()].some((child) => child.textContent === text))!.click(),
+    read: (field: string, scenario = 0) => byId(`f-scenarios-${scenario}-${field}`)!.value,
+    edit: (field: string, value: string, scenario = 0) => {
+      const input = byId(`f-scenarios-${scenario}-${field}`)!;
       input.value = value;
       input.dispatchEvent(new Event('input'));
     },
@@ -101,6 +106,7 @@ function mountMortgage(segments?: Values[]) {
       checkbox.dispatchEvent(new Event('change'));
       return checkbox;
     },
+    reload: () => mountMortgage(example, storage),
   };
 }
 
@@ -112,14 +118,18 @@ afterEach(() => {
 
 describe('房貸利率與本機儲存', () => {
   it.each([
-    { removed: 1, expectedRate: '3' },
-    { removed: 2, expectedRate: '2' },
-  ])('刪除第 $removed 段後，匯出的固定利率與首段一致，設定仍可匯入', async ({ removed, expectedRate }) => {
-    const ui = mountMortgage([
-      { startMonth: '1', annualRate: '2' },
-      { startMonth: '13', annualRate: '3' },
-      { startMonth: '25', annualRate: '4' },
-    ]);
+    { count: 2, removed: 1, expectedSegments: [{ startMonth: '1', annualRate: '2.4' }] },
+    { count: 3, removed: 1, expectedSegments: [{ startMonth: '1', annualRate: '2.4' }, { startMonth: '61', annualRate: '3' }] },
+    { count: 3, removed: 2, expectedSegments: [{ startMonth: '1', annualRate: '2.0' }, { startMonth: '61', annualRate: '3' }] },
+  ])('$count 段利率刪除第 $removed 段後仍可試算、匯入及自動儲存後重載', async ({ count, removed, expectedSegments }) => {
+    const ui = mountMortgage(() => {
+      const root = mortgageTool.example();
+      const [, scenario] = root.scenarios as Values[];
+      if (count === 3) (scenario.segments as Values[]).push({ startMonth: '61', annualRate: '3' });
+      return root;
+    });
+    ui.click('方案 2（範例：寬限期）');
+    ui.remember();
     const download = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:export');
     ui.click(`刪除利率段 ${removed}`);
     ui.click('匯出設定檔（JSON）');
@@ -128,22 +138,52 @@ describe('房貸利率與本機儲存', () => {
     const text = await blob.text();
     const imported = parseImport(text, 'mortgage', mortgageSchema);
     expect(imported.ok, imported.ok ? undefined : imported.error).toBe(true);
-    expect(imported).toMatchObject({
-      ok: true,
-      value: { scenarios: [{ fixedRate: expectedRate, segments: [{ annualRate: expectedRate }, { annualRate: '4' }] }] },
-    });
-    if (removed === 1) ui.edit('segments-0-startMonth', '1');
+    if (!imported.ok) throw new Error(imported.error);
+    const [, scenario] = imported.value.scenarios as Values[];
+    expect(mortgageTool.evaluate(scenario, imported.value).errors).toEqual({});
+    const expected = { fixedRate: expectedSegments[0].annualRate, segments: expectedSegments };
+    expect(scenario).toMatchObject(expected);
+    const saved = loadTool('mortgage', mortgageSchema);
+    expect((saved?.scenarios as Values[])?.[1]).toMatchObject(expected);
+    const reloaded = ui.reload();
+    reloaded.click('方案 2（範例：寬限期）');
+    expect(reloaded.read('segments-0-startMonth', 1)).toBe('1');
+    expect(reloaded.read('fixedRate', 1)).toBe(expected.fixedRate);
+  });
+
+  it('自動儲存新增方案的未填欄位，重載後仍可繼續編輯', () => {
+    const ui = mountMortgage();
     ui.remember();
-    expect(loadTool('mortgage', mortgageSchema)?.scenarios).toMatchObject([{ fixedRate: expectedRate }]);
+    ui.click('＋ 複製目前方案');
+    ui.edit('price', '', 1);
+    vi.advanceTimersByTime(250);
+    const saved = loadTool('mortgage', mortgageSchema);
+    expect(saved?.scenarios).toMatchObject([{ price: '12,000,000' }, { name: '方案 2', price: '' }]);
+    const reloaded = ui.reload();
+    reloaded.click('方案 2');
+    expect(reloaded.read('price', 1)).toBe('');
+  });
+
+  it('手動儲存未填完的方案之後可載入草稿', () => {
+    const ui = mountMortgage();
+    ui.edit('price', '');
+    ui.click('儲存目前方案');
+    expect(loadTool('mortgage:snapshot', mortgageSchema)?.scenarios).toMatchObject([{ price: '' }]);
+    ui.edit('price', '10000000');
+    ui.click('載入已儲存方案');
+    expect(ui.read('price')).toBe('');
   });
 
   it('自動儲存保留上次有效設定，修正後才更新', () => {
     const ui = mountMortgage();
     const checkbox = ui.remember();
+    const key = 'larry-lab:v1:tool:mortgage';
+    const previous = localStorage.getItem(key);
     const saved = loadTool('mortgage', mortgageSchema);
     expect(saved?.scenarios).toMatchObject([{ fixedRate: '2.2' }]);
     ui.edit('fixedRate', '101');
     vi.advanceTimersByTime(250);
+    expect(localStorage.getItem(key)).toBe(previous);
     expect(loadTool('mortgage', mortgageSchema)).toEqual(saved);
     expect(checkbox.checked).toBe(true);
     ui.edit('fixedRate', '3.5');

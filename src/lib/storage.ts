@@ -23,6 +23,15 @@ export function saveTool(toolId: string, inputs: Values): boolean {
   }
 }
 
+/** Validate inputs for local storage. Mortgage migration can update the supplied data. */
+export function validateStoredInputs(toolId: string, schema: Schema, inputs: unknown): Values | null {
+  if (toolId === 'mortgage' || toolId === 'mortgage:snapshot') {
+    if (!migrateMortgageInputs(inputs).ok) return null;
+  }
+  const result = sanitize(schema, inputs);
+  return result.ok ? result.value : null;
+}
+
 /** Load stored inputs; corrupt or incompatible data is discarded. */
 export function loadTool(toolId: string, schema: Schema): Values | null {
   const s = storage();
@@ -32,12 +41,7 @@ export function loadTool(toolId: string, schema: Schema): Values | null {
     if (!text) return null;
     const data = JSON.parse(text) as { schemaVersion?: unknown; toolId?: unknown; inputs?: unknown };
     if (data.schemaVersion !== 1 || data.toolId !== toolId) return null;
-    if (toolId === 'mortgage') {
-      const mig = migrateMortgageInputs(data.inputs);
-      if (!mig.ok) return null;
-    }
-    const result = sanitize(schema, data.inputs);
-    return result.ok ? result.value : null;
+    return validateStoredInputs(toolId, schema, data.inputs);
   } catch {
     return null;
   }

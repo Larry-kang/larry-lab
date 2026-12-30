@@ -1,8 +1,8 @@
 import { formatAmountEdit, monthsFromParts, monthDescription, restoreMonthDraft } from './input-edit';
 import { toCsv } from '../csv';
-import { MAX_IMPORT_BYTES, buildExport, migrateMortgageInputs, parseImport, sanitize } from '../io';
+import { MAX_IMPORT_BYTES, buildExport, parseImport } from '../io';
 import type { Values } from '../parse';
-import { clearTool, hasStoredTool, loadTool, saveTool } from '../storage';
+import { clearTool, hasStoredTool, loadTool, saveTool, validateStoredInputs } from '../storage';
 import { renderChart } from './chart';
 import { schemaOf } from './schema';
 import {
@@ -86,11 +86,10 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
   const scenarios = () => root.scenarios as Values[];
   const evaluateScenarios = () => scenarios().map((s) => def.evaluate(s, root));
 
-  function persistSettings(toolId: string, evaluations = evaluateScenarios()): 'invalid' | 'saved' | 'unavailable' {
-    if (evaluations.some((ev) => Object.keys(ev.errors).length > 0)) return 'invalid';
-    const inputs = sanitize(schema, root);
-    if (!inputs.ok || (def.id === 'mortgage' && !migrateMortgageInputs(inputs.value).ok)) return 'invalid';
-    return saveTool(toolId, inputs.value) ? 'saved' : 'unavailable';
+  function persistSettings(toolId: string): 'invalid' | 'saved' | 'unavailable' {
+    const inputs = validateStoredInputs(toolId, schema, clone(root));
+    if (!inputs) return 'invalid';
+    return saveTool(toolId, inputs) ? 'saved' : 'unavailable';
   }
 
   function normalizeAmounts(specs: Spec[], values: Values): void {
@@ -447,7 +446,8 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
         rm.addEventListener('click', () => {
           items.splice(index, 1);
           if (def.id === 'mortgage' && spec.key === 'segments' && index === 0) {
-            scenario.fixedRate = items[0]?.annualRate ?? '';
+            items[0].startMonth = '1';
+            scenario.fixedRate = items[0].annualRate ?? '';
           }
           renderForm();
           refresh();
@@ -1268,7 +1268,7 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     renderCompare();
     renderTabs();
     if (focusOnScenario) tabsEl.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-    if (remember && persistSettings(def.id, evals) === 'unavailable') {
+    if (remember && persistSettings(def.id) === 'unavailable') {
       remember = false;
       const box = document.getElementById('remember-toggle') as HTMLInputElement | null;
       if (box) box.checked = false;
