@@ -1,6 +1,6 @@
 import { formatAmountEdit, monthsFromParts, monthDescription, restoreMonthDraft } from './input-edit';
 import { toCsv } from '../csv';
-import { MAX_IMPORT_BYTES, buildExport, parseImport } from '../io';
+import { MAX_IMPORT_BYTES, buildExport, migrateMortgageInputs, parseImport, sanitize } from '../io';
 import type { Values } from '../parse';
 import { clearTool, hasStoredTool, loadTool, saveTool } from '../storage';
 import { renderChart } from './chart';
@@ -84,6 +84,14 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
   }
 
   const scenarios = () => root.scenarios as Values[];
+  const evaluateScenarios = () => scenarios().map((s) => def.evaluate(s, root));
+
+  function persistSettings(toolId: string, evaluations = evaluateScenarios()): 'invalid' | 'saved' | 'unavailable' {
+    if (evaluations.some((ev) => Object.keys(ev.errors).length > 0)) return 'invalid';
+    const inputs = sanitize(schema, root);
+    if (!inputs.ok || (def.id === 'mortgage' && !migrateMortgageInputs(inputs.value).ok)) return 'invalid';
+    return saveTool(toolId, inputs.value) ? 'saved' : 'unavailable';
+  }
 
   function normalizeAmounts(specs: Spec[], values: Values): void {
     for (const spec of specs) {
@@ -438,8 +446,8 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
         const rm = h('button', { type: 'button', class: 'btn subtle small' }, `刪除${spec.itemLabel} ${index + 1}`);
         rm.addEventListener('click', () => {
           items.splice(index, 1);
-          if (def.id === 'mortgage' && spec.key === 'segments' && items.length === 1) {
-            scenario.fixedRate = (items[0] as Values).annualRate || '';
+          if (def.id === 'mortgage' && spec.key === 'segments' && index === 0) {
+            scenario.fixedRate = items[0]?.annualRate ?? '';
           }
           renderForm();
           refresh();
@@ -1190,7 +1198,10 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     rememberBox.addEventListener('change', () => {
       remember = rememberBox.checked;
       if (remember) {
-        if (!saveTool(def.id, root)) {
+        const persisted = persistSettings(def.id);
+        if (persisted === 'invalid') {
+          setStatus('已啟用記住設定，修正輸入後會自動儲存。');
+        } else if (persisted === 'unavailable') {
           remember = false;
           rememberBox.checked = false;
           setStatus('此瀏覽器無法儲存設定，但仍可正常試算。', 'error');
@@ -1239,7 +1250,7 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
   function refresh(): void {
     if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
     const focusOnScenario = tabsEl.contains(document.activeElement) && document.activeElement?.getAttribute('role') === 'radio';
-    evals = scenarios().map((s) => def.evaluate(s, root));
+    evals = evaluateScenarios();
     applyVisibility();
     updateErrors();
     if (def.advancedSummary) {
@@ -1257,13 +1268,11 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
     renderCompare();
     renderTabs();
     if (focusOnScenario) tabsEl.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-    if (remember) {
-      if (!saveTool(def.id, root)) {
-        remember = false;
-        const box = document.getElementById('remember-toggle') as HTMLInputElement | null;
-        if (box) box.checked = false;
-        setStatus('此瀏覽器無法儲存設定，但仍可正常試算。', 'error');
-      }
+    if (remember && persistSettings(def.id, evals) === 'unavailable') {
+      remember = false;
+      const box = document.getElementById('remember-toggle') as HTMLInputElement | null;
+      if (box) box.checked = false;
+      setStatus('此瀏覽器無法儲存設定，但仍可正常試算。', 'error');
     }
   }
 
@@ -1296,7 +1305,12 @@ export function mountTool(def: ToolDef, container: HTMLElement): void {
       clear.disabled = load.disabled;
     }
     save.addEventListener('click', () => {
-      setStatus(saveTool(snapshotId, root) ? '已在這個瀏覽器儲存目前所有房貸方案。' : '無法在此瀏覽器儲存方案。');
+      const persisted = persistSettings(snapshotId);
+      if (persisted === 'invalid') {
+        setStatus('請修正輸入後再儲存房貸方案。', 'error');
+        return;
+      }
+      setStatus(persisted === 'saved' ? '已在這個瀏覽器儲存目前所有房貸方案。' : '無法在此瀏覽器儲存方案。');
       syncSnapshotButtons();
     });
     load.addEventListener('click', () => {

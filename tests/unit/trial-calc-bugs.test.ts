@@ -1,0 +1,235 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { calculatePersonalLoan, solveMonthlyIrr } from '../../src/lib/calculators/loan';
+import { parseImport } from '../../src/lib/io';
+import type { Values } from '../../src/lib/parse';
+import { loadTool } from '../../src/lib/storage';
+import { mortgageTool } from '../../src/lib/tools/mortgage';
+import { portfolioTool } from '../../src/lib/tools/portfolio';
+import { mountTool } from '../../src/lib/ui/engine';
+import { schemaOf } from '../../src/lib/ui/schema';
+import { isListSpec } from '../../src/lib/ui/types';
+
+// 模擬元件事件與本機儲存。這些測試只操作按鈕與欄位，不需要版面量測。
+class TestElement extends EventTarget {
+  children: TestElement[] = [];
+  attributes = new Map<string, string>();
+  parent?: TestElement;
+  textContent = '';
+  value = '';
+  checked = false;
+  classList = { toggle: () => {} };
+
+  setAttribute(key: string, value: string) { this.attributes.set(key, value); }
+  append(...children: Array<TestElement | string>) {
+    for (const child of children) {
+      const node = typeof child === 'string' ? Object.assign(new TestElement(), { textContent: child }) : child;
+      node.parent = this;
+      this.children.push(node);
+    }
+  }
+  replaceChildren(...children: Array<TestElement | string>) {
+    this.children = [];
+    this.append(...children);
+  }
+  before(sibling: TestElement) {
+    const siblings = this.parent!.children;
+    sibling.parent = this.parent;
+    siblings.splice(siblings.indexOf(this), 0, sibling);
+  }
+  remove() {
+    const siblings = this.parent!.children;
+    siblings.splice(siblings.indexOf(this), 1);
+  }
+  click() { this.dispatchEvent(new Event('click')); }
+  contains() { return false; }
+  querySelector() { return null; }
+  querySelectorAll() { return []; }
+  *descendants(): Generator<TestElement> {
+    for (const child of this.children) {
+      yield child;
+      yield* child.descendants();
+    }
+  }
+}
+
+const mortgageSchema = schemaOf(mortgageTool);
+
+function mountMortgage(segments?: Values[]) {
+  vi.useFakeTimers();
+  const container = new TestElement();
+  const body = new TestElement();
+  body.append(container);
+  const find = (test: (element: TestElement) => boolean) => [...container.descendants()].find(test);
+  const byId = (id: string) => find((element) => element.attributes.get('id') === id);
+  vi.stubGlobal('document', {
+    body,
+    activeElement: null,
+    documentElement: new TestElement(),
+    createElement: () => new TestElement(),
+    createElementNS: () => new TestElement(),
+    createTextNode: (text: string) => Object.assign(new TestElement(), { textContent: text }),
+    getElementById: byId,
+    addEventListener: () => {},
+  });
+  vi.stubGlobal('window', { addEventListener: () => {}, matchMedia: () => ({ matches: false }) });
+  vi.stubGlobal('ResizeObserver', class { observe() {} });
+  vi.stubGlobal('InputEvent', Event);
+  vi.stubGlobal('location', { search: '' });
+  const storage = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+  });
+  mountTool({
+    ...mortgageTool,
+    example: () => {
+      const [scenario] = mortgageTool.example().scenarios as Values[];
+      if (segments) scenario.segments = segments;
+      return { scenarios: [scenario] };
+    },
+  }, container as unknown as HTMLElement);
+  return {
+    click: (text: string) => find((element) => element.children.some((child) => child.textContent === text))!.click(),
+    edit: (field: string, value: string) => {
+      const input = byId(`f-scenarios-0-${field}`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    },
+    remember: () => {
+      const checkbox = byId('remember-toggle')!;
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event('change'));
+      return checkbox;
+    },
+  };
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('房貸利率與本機儲存', () => {
+  it.each([
+    { removed: 1, expectedRate: '3' },
+    { removed: 2, expectedRate: '2' },
+  ])('刪除第 $removed 段後，匯出的固定利率與首段一致，設定仍可匯入', async ({ removed, expectedRate }) => {
+    const ui = mountMortgage([
+      { startMonth: '1', annualRate: '2' },
+      { startMonth: '13', annualRate: '3' },
+      { startMonth: '25', annualRate: '4' },
+    ]);
+    const download = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:export');
+    ui.click(`刪除利率段 ${removed}`);
+    ui.click('匯出設定檔（JSON）');
+    const [blob] = download.mock.calls[0];
+    if (!(blob instanceof Blob)) throw new Error('匯出的設定檔應為 Blob');
+    const text = await blob.text();
+    const imported = parseImport(text, 'mortgage', mortgageSchema);
+    expect(imported.ok, imported.ok ? undefined : imported.error).toBe(true);
+    expect(imported).toMatchObject({
+      ok: true,
+      value: { scenarios: [{ fixedRate: expectedRate, segments: [{ annualRate: expectedRate }, { annualRate: '4' }] }] },
+    });
+    if (removed === 1) ui.edit('segments-0-startMonth', '1');
+    ui.remember();
+    expect(loadTool('mortgage', mortgageSchema)?.scenarios).toMatchObject([{ fixedRate: expectedRate }]);
+  });
+
+  it('自動儲存保留上次有效設定，修正後才更新', () => {
+    const ui = mountMortgage();
+    const checkbox = ui.remember();
+    const saved = loadTool('mortgage', mortgageSchema);
+    expect(saved?.scenarios).toMatchObject([{ fixedRate: '2.2' }]);
+    ui.edit('fixedRate', '101');
+    vi.advanceTimersByTime(250);
+    expect(loadTool('mortgage', mortgageSchema)).toEqual(saved);
+    expect(checkbox.checked).toBe(true);
+    ui.edit('fixedRate', '3.5');
+    vi.advanceTimersByTime(250);
+    expect(loadTool('mortgage', mortgageSchema)?.scenarios).toMatchObject([{ fixedRate: '3.5' }]);
+  });
+
+  it('勾選記住時驗證防抖重算前的最新輸入，修正後自動儲存', () => {
+    const ui = mountMortgage();
+    ui.edit('fixedRate', '101');
+    const checkbox = ui.remember();
+    expect(localStorage.getItem('larry-lab:v1:tool:mortgage')).toBeNull();
+    expect(checkbox.checked).toBe(true);
+    ui.edit('fixedRate', '3.5');
+    vi.advanceTimersByTime(250);
+    expect(loadTool('mortgage', mortgageSchema)?.scenarios).toMatchObject([{ fixedRate: '3.5' }]);
+  });
+
+  it('手動儲存拒絕尚未重算的無效利率，保留上一份房貸方案', () => {
+    const ui = mountMortgage();
+    ui.click('儲存目前方案');
+    const saved = loadTool('mortgage:snapshot', mortgageSchema);
+    expect(saved?.scenarios).toMatchObject([{ fixedRate: '2.2' }]);
+    ui.edit('fixedRate', '101');
+    ui.click('儲存目前方案');
+    expect(loadTool('mortgage:snapshot', mortgageSchema)).toEqual(saved);
+  });
+});
+
+describe('試算與摘要', () => {
+  it('80 萬元、60 期且零利率零費用時可試算，IRR 精確為零', () => {
+    const result = calculatePersonalLoan({ principal: 800_000, termMonths: 60, annualRate: 0, fee: 0, feeMode: 'deducted' });
+    expect(result.status).toBe('valid');
+    expect(result.monthlyPayment).toBeCloseTo(800_000 / 60, 8);
+    expect(result.monthlyIrr).toBe(0);
+    expect(result.effectiveAnnualCost).toBe(0);
+  });
+
+  it.each([59, 60])('IRR 的零點容許 %i 筆還款加總造成的浮點誤差', (term) => {
+    const principal = 1_000_000_000;
+    expect(solveMonthlyIrr(principal, Array<number>(term).fill(principal / term))).toBe(0);
+  });
+
+  it.each(['2', '', '1.5'])('房貸單段起始月份「%s」須受既有規則驗證', (startMonth) => {
+    const root = mortgageTool.example();
+    const [scenario] = root.scenarios as Values[];
+    scenario.segments = [{ startMonth, annualRate: '2.2' }];
+    const result = mortgageTool.evaluate(scenario, root);
+    expect(result.errors).toHaveProperty(['segments.0.startMonth']);
+    expect(result.cards).toEqual([]);
+  });
+
+  it('長期配置摘要與試算都接受帶百分比符號的權重', () => {
+    const root = portfolioTool.example();
+    root.mode = 'accumulation';
+    const [scenario] = root.scenarios as Values[];
+    (scenario.accAssets as Values[])[0].weight = '70%';
+    expect(portfolioTool.evaluate(scenario, root).errors).toEqual({});
+    const list = portfolioTool.scenarioFields.filter(isListSpec).find((spec) => spec.key === 'accAssets')!;
+    expect(list.summary!(scenario)).toBe('配置權重合計 100%（已達 100%）');
+  });
+
+  it('資產與負債摘要不將格式無效的金額計入總額', () => {
+    const root = portfolioTool.example();
+    const [scenario] = root.scenarios as Values[];
+    (scenario.assets as Values[])[0].value = '1,00';
+    (scenario.loans as Values[])[0].principal = '2,00';
+    expect(portfolioTool.evaluate(scenario, root).errors).toHaveProperty(['assets.0.value']);
+    expect(portfolioTool.evaluate(scenario, root).errors).toHaveProperty(['loans.0.principal']);
+    expect(portfolioTool.scenarioBadge!(scenario, root)).toBe('總資產待修正');
+    expect(portfolioTool.advancedSummary!(scenario, root)).toBe('負債金額待修正');
+  });
+
+  it('房貸摘要依試算解析含千分位的月份，並辨別格式無效的金額', () => {
+    const root = mortgageTool.example();
+    const [scenario] = root.scenarios as Values[];
+    Object.assign(scenario, { termMonths: '0,060', graceMonths: '0,012', fee: '1,00', otherMonthlyDebt: '2,00' });
+    const result = mortgageTool.evaluate(scenario, root);
+    expect(result.errors).toHaveProperty('fee');
+    expect(result.errors).toHaveProperty('otherMonthlyDebt');
+    expect(mortgageTool.advancedSummary!(scenario, root)).toBe('本息均攤 ｜ 寬限期 12 個月');
+    expect(mortgageTool.compareInputs!(scenario, result)).toEqual(expect.arrayContaining([
+      { label: '貸款期數／年限', value: '60 個月（約 5 年）' },
+      { label: '寬限期', value: '12 個月' },
+      { label: '一次性費用', value: '待修正' },
+      { label: '其他月債務', value: '待修正' },
+    ]));
+  });
+});

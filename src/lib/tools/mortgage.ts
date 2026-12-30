@@ -271,13 +271,14 @@ export const mortgageTool: ToolDef = {
   advancedSummary(s: Values): string {
     const parts: string[] = [];
     parts.push(s.method === 'equal-principal' ? '本金均攤' : '本息均攤');
-    const grace = Number(s.graceMonths || 0);
+    const r = new FieldReader(s);
+    const grace = r.optional('graceMonths') ?? 0;
     if (grace > 0) parts.push(`寬限期 ${grace} 個月`);
     const segments = Array.isArray(s.segments) ? (s.segments as Values[]) : [];
     if (segments.length > 1) {
       parts.push(`${segments.length}段利率`);
     }
-    const fee = Number(String(s.fee || '0').replace(/,/g, ''));
+    const fee = r.optional('fee') ?? 0;
     if (fee > 0) parts.push(`費用 ${formatTwd(fee)}`);
     return parts.join(' ｜ ');
   },
@@ -295,6 +296,7 @@ export const mortgageTool: ToolDef = {
     },
   },
   compareInputs(s: Values, ev: Evaluation): Array<{ label: string; value: string }> {
+    const r = new FieldReader(s);
     const mode = s.inputMode ?? 'price-down';
     const modeLabel = mode === 'principal' ? '直接輸入貸款本金' : mode === 'price-ltv' ? '房價 + 貸款成數' : '房價 + 頭期款';
     const priceVal = mode !== 'principal' && s.price ? `${s.price} 元` : '—';
@@ -302,7 +304,8 @@ export const mortgageTool: ToolDef = {
     const ltvVal = mode === 'price-ltv' && s.ltv ? `${s.ltv}%` : '—';
     const principalCard = ev.cards.find((c) => c.compareKey === 'principal');
     const derivedPrincipal = principalCard?.value ?? (s.principal ? `${s.principal} 元` : '—');
-    const term = s.termMonths ? `${s.termMonths} 個月（約 ${(Number(s.termMonths) / 12).toFixed(1).replace(/\.0$/, '')} 年）` : '—';
+    const termMonths = r.number('termMonths');
+    const term = Number.isFinite(termMonths) ? `${termMonths} 個月（約 ${(termMonths / 12).toFixed(1).replace(/\.0$/, '')} 年）` : '—';
 
     const segments = Array.isArray(s.segments) ? (s.segments as Values[]) : [];
     let rateSummary: string;
@@ -315,10 +318,13 @@ export const mortgageTool: ToolDef = {
     }
 
     const methodLabel = s.method === 'equal-principal' ? '本金平均攤還' : '本息平均攤還';
-    const graceVal = Number(s.graceMonths || 0) > 0 ? `${s.graceMonths} 個月` : '無寬限期';
-    const feeVal = Number(String(s.fee || '0').replace(/,/g, '')) > 0 ? `${s.fee} 元` : '無手續費';
+    const grace = r.optional('graceMonths') ?? 0;
+    const fee = r.optional('fee') ?? 0;
+    const otherDebt = r.optional('otherMonthlyDebt') ?? 0;
+    const graceVal = Number.isNaN(grace) ? '待修正' : grace > 0 ? `${grace} 個月` : '無寬限期';
+    const feeVal = Number.isNaN(fee) ? '待修正' : fee > 0 ? `${s.fee} 元` : '無手續費';
     const incomeVal = s.monthlyIncome ? `${s.monthlyIncome} 元/月` : '未填寫';
-    const otherDebtVal = Number(String(s.otherMonthlyDebt || '0').replace(/,/g, '')) > 0 ? `${s.otherMonthlyDebt} 元/月` : '無其他債務';
+    const otherDebtVal = Number.isNaN(otherDebt) ? '待修正' : otherDebt > 0 ? `${s.otherMonthlyDebt} 元/月` : '無其他債務';
 
     return [
       { label: '本金計算模式', value: modeLabel },
@@ -360,7 +366,8 @@ export const mortgageTool: ToolDef = {
       } else {
         rateNum = r.percent('fixedRate');
       }
-      segments = [{ startMonth: 1, annualRate: rateNum }];
+      const startMonth = rawSegments.length === 1 ? r.item('segments', 0).number('startMonth') : 1;
+      segments = [{ startMonth, annualRate: rateNum }];
     }
 
     const input: MortgageInput = {

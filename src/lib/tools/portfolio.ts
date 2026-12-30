@@ -52,7 +52,7 @@ const accAssetsSpec: ListSpec = {
   max: 20,
   summary: (s) => {
     const items = Array.isArray(s.accAssets) ? s.accAssets : [];
-    const weights = items.map(a => parseNumberText(String(a.weight ?? '')));
+    const weights = items.map(a => parseNumberText(String(a.weight ?? ''), { percent: true }));
     if (weights.some(w => w.kind !== 'ok')) return '配置權重：請填寫每一項有效百分比，合計須為 100%。';
     const total = weights.reduce((sum,w) => sum + (w.kind === 'ok' ? w.value : 0), 0);
     const difference = Number((100 - total).toFixed(6));
@@ -176,15 +176,18 @@ export const portfolioTool: ToolDef = {
   },
   scenarioBadge(s: Values, root: Values = {}): string {
     if (root.mode === 'accumulation') return `期初 ${s.initial || '未填'} 元 ｜ 每月 ${s.monthlyContribution || '未填'} 元 ｜ ${s.years || '未填'} 年`;
-    const assets = Array.isArray(s.assets) ? (s.assets as Values[]) : [];
-    const total = assets.reduce((sum, a) => sum + Number(String(a.value || '0').replace(/,/g, '')), 0);
+    const r = new FieldReader(s);
+    const total = r.list('assets').reduce((sum, _, i) => sum + (r.item('assets', i).optional('value') ?? 0), 0);
+    if (Number.isNaN(total)) return '總資產待修正';
     if (total > 0) return `總資產 ${formatTwd(total)}`;
     return '未設資產';
   },
   advancedSummary(s: Values, root: Values): string {
     if (root.mode === 'accumulation') return '長期累積不計入配置模式負債';
-    const loans = Array.isArray(s.loans) ? (s.loans as Values[]) : [];
-    const totalLoan = loans.reduce((sum, l) => sum + Number(String(l.principal || '0').replace(/,/g, '')), 0);
+    const r = new FieldReader(s);
+    const loans = r.list('loans');
+    const totalLoan = loans.reduce((sum, _, i) => sum + (r.item('loans', i).optional('principal') ?? 0), 0);
+    if (Number.isNaN(totalLoan)) return '負債金額待修正';
     return totalLoan > 0 ? `負債共 ${loans.length} 筆（${formatTwd(totalLoan)}）` : '無負債貸款';
   },
   evaluate(values, root): Evaluation {
